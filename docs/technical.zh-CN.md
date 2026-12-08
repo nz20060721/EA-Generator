@@ -1,0 +1,52 @@
+# 兼容性与技术说明
+
+[项目首页](../README.zh-CN.md) · [English](technical.md)
+
+## Alpha 版范围
+
+EA Generator 0.1.0 Alpha 使用 Java 17 和 Jackcess 5.0.0，根据 UTF-8 JSON 和兼容的空白 EABase 模板生成 Jet 4.0 `.eap`。每份输入生成一个模型根、一个包和一张 UML 用例图。目前仅支持这一工程格式和图类型，尚不支持 QEA/QEAX 或其他 UML 图。此版本供预览试用。[Alpha 发布说明](https://github.com/nz20060721/EA-Generator/releases/tag/v0.1.0-alpha)
+
+生成器在模板的临时副本上写入，成功后才将副本移到指定的输出路径。原始模板保留。生成过程无需 EA 客户端或其自动化接口。[生成器源码](../src/main/java/io/eagenerator/EapGenerator.java)
+
+## 兼容性实测
+
+下表记录项目作者对 Alpha 版的验证。实测使用的 EA 客户端版本为 **Enterprise Architect 12.0.1209**。
+
+| 文件 | Jackcess 检测结果 | 实测表现 |
+| --- | --- | --- |
+| EA 12.0.1209 附带的 `EABase.eap` 和 `EAExample.eap` | `V1997 [VERSION_3]` | 两份文件均可读取。尝试在空白模板副本中修改根包名称时，Jackcess 拒绝写入。 |
+| Alpha 版测试所用的 Schema 1220 Jet 4.0 空白模板 | `V2000 [VERSION_4]` | 能写入并重新读取，含中文名称。 |
+| 用 [`examples/library.json`](../examples/library.json) 生成的图书借阅工程 | `V2000 [VERSION_4]` | 启用 Jet 4.0 后，作者在 EA 12.0.1209 中验证了打开、编辑、保存和重新打开。 |
+
+Jackcess 对 Access 97 数据库提供只读支持。Sparx 说明了 EA 12.1 及更早版本启用 Jet 4.0 和重启客户端的步骤。[Jackcess 格式支持](https://jackcess.sourceforge.io/faq.html) · [Sparx Jet 4.0 设置](https://sparxsystems.com/support/faq/modelingfaq.html)
+
+### 模板 SHA-256
+
+以下是 **Alpha 版实测所用模板文件**的 SHA-256。
+
+```text
+EFD3F7EF3997DE7041CD53CDCFF69DCC91B05E6FECF752926ECCA7B0F1AFBD0F
+```
+
+其他兼容的空白模板可以有不同的哈希。获取和检查模板的步骤见[准备空白模板](usage.zh-CN.md#准备空白模板)。
+
+## 模型表
+
+生成器写入六张 EA 模型表。在作者的对比中，六张表的列名、字段类型和自动编号设置均与本机 EA 12 模板一致。
+
+| 表 | 完整图书借阅示例中的内容 |
+| --- | --- |
+| `t_package` | 根模型和子包，共 2 条记录。子包的 `Parent_ID` 指向根模型。 |
+| `t_object` | 子包的对应元素、2 个参与者和 4 个用例，共 7 条记录。 |
+| `t_diagram` | 1 张图，`Diagram_Type` 为 `Use Case`。 |
+| `t_diagramobjects` | 6 个图元的位置。纵坐标 `RectTop` 和 `RectBottom` 按 EA 的约定存为负值。 |
+| `t_connector` | 5 条连接记录，引用两端的元素。其中有 3 条关联、1 条包含和 1 条扩展。 |
+| `t_diagramlinks` | 5 条图上连线记录，每条连接在图中对应一条记录。 |
+
+作者使用 Jackcess 重新读取并检查了包层级、中文名称、图元矩形、关系两端和连线引用。此前也通过 EA 12.0.1209 的自动化接口读取了 6 个图元和 5 条连线，导出了[图书借阅用例图](../examples/library-ea12.png)，并验证了元素名称和位置的修改在重开项目后保留。EA 自动化接口仅用于这项验证。
+
+## 第三方授权
+
+项目自有源码使用 [MIT 许可证](../LICENSE)。打包的 Jackcess、Jackson、SLF4J 等依赖适用各自的许可证，见[第三方声明](../THIRD-PARTY-NOTICES.txt)。
+
+空白 EABase 模板须由用户自行获取。源码及二进制发行包提供示例 JSON，用户可使用自备模板在本地生成 `.eap`。Sparx 模板内容适用其权利人的条款，分发含有该内容的文件前，请先确认适用授权。[Sparx Enterprise Architect 许可协议](https://sparxsystems.com/products/ea/17.2/eula.html)
