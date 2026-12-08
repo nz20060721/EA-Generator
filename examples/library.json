@@ -1,0 +1,22 @@
+{
+  "model": "图书借阅系统",
+  "packageName": "借阅用例",
+  "diagram": "图书借阅用例图",
+  "actors": [
+    { "id": "reader", "name": "读者" },
+    { "id": "librarian", "name": "图书管理员" }
+  ],
+  "useCases": [
+    { "id": "borrow", "name": "借阅图书", "notes": "读者借阅馆藏图书。" },
+    { "id": "check", "name": "校验借阅资格" },
+    { "id": "return", "name": "归还图书" },
+    { "id": "overdue", "name": "处理逾期归还" }
+  ],
+  "relationships": [
+    { "type": "association", "from": "reader", "to": "borrow" },
+    { "type": "association", "from": "reader", "to": "return" },
+    { "type": "association", "from": "librarian", "to": "overdue" },
+    { "type": "include", "from": "borrow", "to": "check" },
+    { "type": "extend", "from": "overdue", "to": "return" }
+  ]
+}

@@ -1,0 +1,30 @@
+Third-party components in ea-generator.jar
+
+Jackcess 5.0.0
+  com.healthmarketscience.jackcess:jackcess
+  Apache License, Version 2.0
+  https://jackcess.sourceforge.io/license.html
+  License text: META-INF/LICENSE in the JAR.
+
+Jackson 2.18.3
+  com.fasterxml.jackson.core:jackson-core
+  com.fasterxml.jackson.core:jackson-annotations
+  com.fasterxml.jackson.core:jackson-databind
+  Apache License, Version 2.0
+  https://github.com/FasterXML/jackson
+  License and upstream notices: META-INF/LICENSE and META-INF/NOTICE.
+
+  Jackson Core bundles FastDoubleParser and includes its upstream attributions.
+  See META-INF/FastDoubleParser-MIT.txt, META-INF/FastDoubleParser-NOTICE,
+  META-INF/FastDoubleParser-LICENSE and META-INF/thirdparty-LICENSE for the
+  license texts and notices shipped for FastDoubleParser and its components.
+
+SLF4J 2.0.17
+  org.slf4j:slf4j-api
+  org.slf4j:slf4j-jdk14
+  MIT License
+  https://www.slf4j.org/license.html
+  Upstream license and copyright text: META-INF/LICENSE.txt.
+
+The application license is in META-INF/EA-GENERATOR-LICENSE. The full notices
+and license texts listed above are readable by opening the JAR as a ZIP archive.

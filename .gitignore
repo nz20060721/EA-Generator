@@ -1,0 +1,6 @@
+/target/
+/ea-generator.jar
+*.eap
+*.eapx
+*.ldb
+*.laccdb
