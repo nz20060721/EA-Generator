@@ -1,0 +1,19 @@
+# EA Generator
+
+> EA Generator is an Agent First Java CLI that generates an Enterprise Architect project containing one UML use case diagram from structured JSON.
+
+The CLI offers `capabilities`, `validate`, `generate`, and `inspect` with versioned JSON responses. Build with JDK 17 and `mvn clean verify`. To generate an EA project, supply a compatible blank template you are authorized to use.
+
+## Documentation
+
+- [English README](https://raw.githubusercontent.com/nz20060721/EA-Generator/main/README.md): Quick start and supported output formats.
+- [简体中文 README](https://raw.githubusercontent.com/nz20060721/EA-Generator/main/README.zh-CN.md): 中文快速开始及兼容性说明。
+- [Agent CLI contract](https://raw.githubusercontent.com/nz20060721/EA-Generator/main/docs/agent-cli.md): Commands, response fields, exit codes, and failure examples.
+- [Usage guide](https://raw.githubusercontent.com/nz20060721/EA-Generator/main/docs/usage.md): Template requirements and usage in EA 12.
+- [Compatibility and internals](https://raw.githubusercontent.com/nz20060721/EA-Generator/main/docs/technical.md): EA 12 client verification, SQLite database tests, and repository internals.
+
+## Examples and schema
+
+- [IR v1 example](https://raw.githubusercontent.com/nz20060721/EA-Generator/main/examples/use-case-ir.json): Sample input with use cases, actors, and relationships.
+- [Use case JSON Schema](https://raw.githubusercontent.com/nz20060721/EA-Generator/main/src/main/resources/schema/ea-generator-use-case.schema.json): Input structure for the versioned model.
+- [Python workflow](https://raw.githubusercontent.com/nz20060721/EA-Generator/main/examples/agent-workflow.py): Standard-library example that calls the CLI and parses its responses.

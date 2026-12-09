@@ -4,25 +4,18 @@
 
 ## Workflow / 调用顺序
 
+Start with the commands in the [Quick start](../README.md#quick-start) or run the [standard-library Python example](../examples/agent-workflow.py).
+
+可先执行[快速开始](../README.zh-CN.md#快速开始)中的命令，或直接运行[仅依赖标准库的 Python 示例](../examples/agent-workflow.py)。
+
 1. Use `capabilities --json` to discover commands, output formats, response version, and exit codes. / 查询命令、输出格式、响应版本和退出码。
 2. Use `capabilities --schema --json` to obtain JSON Schema in `result.schema`. Without `--json`, this command prints the schema itself. / 获取 JSON Schema，省略 `--json` 时直接输出 Schema。
 3. Build a model using [IR v1](../examples/use-case-ir.json), then run `validate ... --json`. Its `result.model` is canonical IR, including when the input uses the v0.1 structure. / 校验模型，读取 `result.model` 获取统一 IR。
 4. Use a closed, blank project that you obtained locally as the template. Call `generate` and pass the returned `result.output` to `inspect`. / 使用自行取得且已关闭的空白模板，从生成结果中取输出路径并检查。
 
-```powershell
-mvn clean verify
-java -jar target/ea-generator.jar capabilities --json
-java -jar target/ea-generator.jar capabilities --schema --json
-java -jar target/ea-generator.jar validate examples/use-case-ir.json --json
-java -jar target/ea-generator.jar generate examples/use-case-ir.json --template templates/EABase.qea --output library.qea --format qea --json
-java -jar target/ea-generator.jar inspect library.qea --json
-```
+The JAR commands take arguments and file paths without reading stdin or prompting. Missing required arguments produce `USAGE`. Capture stdout, stderr, and the exit code separately so the caller can report a JVM launch failure or another process failure that produces no JSON envelope.
 
-The [Python example](../examples/agent-workflow.py) uses only the standard library and runs the full sequence. / Python 示例只使用标准库，可直接调用完整流程。
-
-```powershell
-python examples/agent-workflow.py examples/use-case-ir.json templates/EABase.qea agent-library.qeax
-```
+JAR 命令通过参数接收文件路径，无需读取标准输入或等待人工确认。缺少必填参数会返回 `USAGE`。请分别捕获标准输出、标准错误和退出码，以区分 CLI 响应与 JVM 启动失败等没有 JSON 响应的进程故障。
 
 Use matching template storage. SQLite accepts a blank `.qea` or `.qeax` template and produces either extension. Jet accepts a blank Jet 4.0 `.eap` or `.eapx` template and produces `.eap`. The suffix of the output selects the backend. When present, `--format` must match that suffix.
 
@@ -32,16 +25,30 @@ A blank template has empty element, diagram and relationship tables. SQLite acce
 
 ## Response / 响应
 
-With `--json`, stdout contains one UTF-8 JSON object per invocation. Use `ok` and the process exit code, and branch on `error.code` when `ok` is false. `error.path`, when present, is a JSON Pointer into the input. An empty pointer means the root. Message wording can change.
+With `--json`, a successful command or a handled CLI failure writes one UTF-8 JSON object to stdout. Use the top-level `apiVersion` to identify the response contract, then check `ok` and the process exit code. Branch on `error.code` when `ok` is false. `error.path`, when present, is a JSON Pointer into the input. An empty pointer means the root. Message wording can change.
 
-使用 `--json` 时，每次调用在标准输出返回一个 UTF-8 JSON 对象。按退出码和 `ok` 判断结果，失败时可按 `error.code` 分支处理。`error.path` 如存在，是指向输入字段的 JSON Pointer，空字符串表示根。消息内容可能调整。
+使用 `--json` 时，命令成功或发生 CLI 已处理的错误，都会在标准输出返回一个 UTF-8 JSON 对象。通过顶层 `apiVersion` 识别响应契约，再按退出码和 `ok` 判断结果。`ok` 为 `false` 时可按 `error.code` 分支处理。`error.path` 如存在，是指向输入字段的 JSON Pointer，空字符串表示根。消息内容可能调整。
+
+Successful SQLite generation on Windows, exit `0`. / 在 Windows 上成功生成 SQLite 工程，退出码为 `0`。
 
 ```json
-{"apiVersion":1,"ok":true,"command":"generate","result":{"format":"qea","backend":"sqlite","output":"C:/work/library.qea"}}
+{"apiVersion":1,"ok":true,"command":"generate","result":{"format":"qea","backend":"sqlite","output":"C:\\work\\library.qea"}}
 ```
+
+To reproduce the validation failure, copy the IR example to `invalid.json`, change the first relationship’s `from` to `"missing"`, and run `java -jar target/ea-generator.jar validate invalid.json --json`. The exit code is `3`.
+
+将 IR 示例复制为 `invalid.json`，把第一条关系的 `from` 改成 `"missing"`，再运行 `java -jar target/ea-generator.jar validate invalid.json --json`，即可复现退出码 `3` 的校验失败。
 
 ```json
 {"apiVersion":1,"ok":false,"command":"validate","error":{"code":"INVALID_MODEL","message":"Source ID must identify an element.","path":"/relationships/0/from"}}
+```
+
+Omitting `--template` in `java -jar target/ea-generator.jar generate examples/use-case-ir.json --output library.qea --json` returns exit `2`. This argument error has no `error.path`.
+
+运行 `java -jar target/ea-generator.jar generate examples/use-case-ir.json --output library.qea --json` 时缺少 `--template`，命令以 `2` 退出。这类参数错误没有 `error.path`。
+
+```json
+{"apiVersion":1,"ok":false,"command":"generate","error":{"code":"USAGE","message":"generate requires --template and --output."}}
 ```
 
 | Exit / 退出码 | Error code / 错误码 | Meaning / 含义 |
