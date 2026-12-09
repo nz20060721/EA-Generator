@@ -7,7 +7,7 @@ EA Generator is an **Agent First** tool that turns structured JSON into an edita
 English · [简体中文](README.zh-CN.md)
 
 [![Maven CI on main](https://github.com/nz20060721/EA-Generator/actions/workflows/maven.yml/badge.svg?branch=main)](https://github.com/nz20060721/EA-Generator/actions/workflows/maven.yml)
-[![GitHub Release](https://img.shields.io/github/v/release/nz20060721/EA-Generator?include_prereleases&sort=semver)](https://github.com/nz20060721/EA-Generator/releases)
+[![GitHub Release](https://img.shields.io/github/v/release/nz20060721/EA-Generator)](https://github.com/nz20060721/EA-Generator/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Java 17+](https://img.shields.io/badge/Java-17%2B-orange.svg)](pom.xml)
 

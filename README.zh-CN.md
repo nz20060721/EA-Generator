@@ -7,7 +7,7 @@ EA Generator 是一款以 **Agent First** 为设计理念的工具，可将结�
 [English](README.md) · 简体中文
 
 [![main 分支 Maven CI](https://github.com/nz20060721/EA-Generator/actions/workflows/maven.yml/badge.svg?branch=main)](https://github.com/nz20060721/EA-Generator/actions/workflows/maven.yml)
-[![GitHub 发布版本](https://img.shields.io/github/v/release/nz20060721/EA-Generator?include_prereleases&sort=semver)](https://github.com/nz20060721/EA-Generator/releases)
+[![GitHub 发布版本](https://img.shields.io/github/v/release/nz20060721/EA-Generator)](https://github.com/nz20060721/EA-Generator/releases/latest)
 [![MIT 许可证](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Java 17+](https://img.shields.io/badge/Java-17%2B-orange.svg)](pom.xml)
 
