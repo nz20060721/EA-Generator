@@ -4,6 +4,10 @@
 
 ## Get a blank template
 
+For `.qea` or `.qeax`, obtain a compatible blank SQLite project or use the **Base Project (QEA) - SQLite** from the [Sparx Systems repositories page](https://sparxsystems.com/resources/repositories/). Close it in EA before using it as the template. Follow the [Agent CLI example](agent-cli.md) for the current SQLite workflow.
+
+### Jet 4.0
+
 The generator needs a writable, blank Jet 4.0 EABase template that you obtain yourself. The release contains the generator and sample JSON. The template comes from Sparx Systems or from a compatible blank template you already have.
 
 1. In the **Schema 1220** section of the [Sparx Systems repositories page](https://sparxsystems.com/resources/repositories/), find **Base Project (EAPX) - Microsoft Jet 4.0** and download `eabase-1220-jet4.zip`. It contains `EABase_JET4.eapx`.
@@ -23,7 +27,7 @@ Java and the template are sufficient to generate the file. Viewing and editing i
 
 ## JSON input
 
-Start with [`examples/library.json`](../examples/library.json) and save changes as UTF-8. Each file generates one root model, one package, and one use case diagram.
+For new integrations, start with [IR v1](../examples/use-case-ir.json) and the [JSON Schema](../src/main/resources/schema/ea-generator-use-case.schema.json). The table below describes the legacy format in [`examples/library.json`](../examples/library.json). Both formats produce one root model, one package, and one use case diagram. Save inputs as UTF-8.
 
 | Field | Value |
 | --- | --- |
@@ -61,4 +65,4 @@ java -jar ea-generator.jar generate examples/library.json templates/EABase-1220-
 java -jar ea-generator.jar inspect examples/another-library.eap
 ```
 
-The output must end in `.eap` and its parent folder must already exist. If the destination file already exists, choose another filename. The generator reports the conflict and leaves the existing file in place.
+The Jet output must end in `.eap`. SQLite output uses `.qea` or `.qeax`. The parent folder must already exist. If the destination file already exists, the generator reports the conflict and leaves the file in place.

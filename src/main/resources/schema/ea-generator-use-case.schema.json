@@ -1,0 +1,97 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "EA Generator UML use case model",
+  "description": "Version 1 of the canonical IR, plus the v0.1 legacy input. Run validate for unique IDs, endpoint references, relationship typing and duplicates, and the 255 UTF-16 code-unit name limit.",
+  "oneOf": [
+    { "$ref": "#/$defs/ir" },
+    { "$ref": "#/$defs/legacy" }
+  ],
+  "$defs": {
+    "ir": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["irVersion", "kind", "model", "packageName", "diagram", "elements", "relationships"],
+      "properties": {
+        "irVersion": { "type": "integer", "const": 1 },
+        "kind": { "const": "use-case" },
+        "model": { "$ref": "#/$defs/name" },
+        "packageName": { "$ref": "#/$defs/name" },
+        "diagram": { "$ref": "#/$defs/name" },
+        "elements": {
+          "type": "array",
+          "minItems": 2,
+          "items": { "$ref": "#/$defs/element" },
+          "allOf": [
+            { "contains": { "properties": { "kind": { "const": "actor" } }, "required": ["kind"] } },
+            { "contains": { "properties": { "kind": { "const": "useCase" } }, "required": ["kind"] } }
+          ]
+        },
+        "relationships": { "$ref": "#/$defs/relationships" }
+      }
+    },
+    "legacy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["model", "packageName", "diagram", "actors", "useCases", "relationships"],
+      "properties": {
+        "model": { "$ref": "#/$defs/name" },
+        "packageName": { "$ref": "#/$defs/name" },
+        "diagram": { "$ref": "#/$defs/name" },
+        "actors": { "$ref": "#/$defs/legacyElements" },
+        "useCases": { "$ref": "#/$defs/legacyElements" },
+        "relationships": { "$ref": "#/$defs/relationships" }
+      }
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 255,
+      "pattern": "[^\\u0009-\\u000d\\u001c-\\u0020\\u1680\\u2000-\\u2006\\u2008-\\u200a\\u2028\\u2029\\u205f\\u3000]",
+      "not": { "pattern": "[\\u0000-\\u001f\\u007f-\\u009f]" }
+    },
+    "id": {
+      "description": "Unique within the model. Leading and trailing whitespace is disallowed.",
+      "type": "string",
+      "pattern": "^[^\\u0009-\\u000d\\u001c-\\u0020\\u1680\\u2000-\\u2006\\u2008-\\u200a\\u2028\\u2029\\u205f\\u3000](?:[\\s\\S]*[^\\u0009-\\u000d\\u001c-\\u0020\\u1680\\u2000-\\u2006\\u2008-\\u200a\\u2028\\u2029\\u205f\\u3000])?$(?![\\s\\S])"
+    },
+    "element": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "name"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "kind": { "enum": ["actor", "useCase"] },
+        "name": { "$ref": "#/$defs/name" },
+        "notes": { "type": ["string", "null"] }
+      }
+    },
+    "legacyElements": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name"],
+        "properties": {
+          "id": { "$ref": "#/$defs/id" },
+          "name": { "$ref": "#/$defs/name" },
+          "notes": { "type": ["string", "null"] }
+        }
+      }
+    },
+    "relationships": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["type", "from", "to"],
+        "properties": {
+          "type": { "enum": ["association", "include", "extend"] },
+          "from": { "$ref": "#/$defs/id" },
+          "to": { "$ref": "#/$defs/id" }
+        }
+      }
+    }
+  }
+}

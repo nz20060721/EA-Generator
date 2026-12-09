@@ -4,6 +4,10 @@
 
 ## 准备空白模板
 
+生成 `.qea` 或 `.qeax` 时，自行准备兼容的空白 SQLite 工程，或从 [Sparx Systems 仓库页面](https://sparxsystems.com/resources/repositories/)取得 **Base Project (QEA) - SQLite**。用作模板前，请在 EA 中关闭该工程。完整命令见 [Agent 调用示例](agent-cli.md)。
+
+### Jet 4.0
+
 生成器需要可写的空白 Jet 4.0 EABase 模板。发行包提供生成器和示例 JSON。模板须由用户从 Sparx Systems 获取，或使用自己已有的兼容空白模板。
 
 1. 在 [Sparx 官方资源页](https://sparxsystems.com/resources/repositories/)的 **Schema 1220** 部分找到 **Base Project (EAPX) - Microsoft Jet 4.0**，下载 `eabase-1220-jet4.zip`，解压得到 `EABase_JET4.eapx`。
@@ -61,4 +65,4 @@ java -jar ea-generator.jar generate examples/library.json templates/EABase-1220-
 java -jar ea-generator.jar inspect examples/another-library.eap
 ```
 
-输出文件名必须以 `.eap` 结尾，且所在目录必须已存在。目标文件已存在时，生成器会报错并保留原文件，请换一个输出文件名。
+Jet 工程的输出文件名以 `.eap` 结尾，SQLite 工程使用 `.qea` 或 `.qeax`。所在目录必须已存在。目标文件已存在时，生成器会报错并保留该文件。
