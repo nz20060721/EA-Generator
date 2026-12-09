@@ -2,5 +2,9 @@
 /ea-generator.jar
 *.eap
 *.eapx
+*.qea
+*.qeax
+*.qea-*
+*.qeax-*
 *.ldb
 *.laccdb

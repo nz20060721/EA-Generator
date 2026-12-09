@@ -2,13 +2,23 @@
 
 [Project home](../README.md) · [简体中文](technical.zh-CN.md)
 
-## Alpha scope
+## v0.2.0 repository generation
+
+`ModelInput` validates both JSON shapes and converts them to `UseCaseModel`. `EaModelWriter` maps that IR into the six model tables. `EapGenerator` writes a Jet 4.0 copy using Jackcess. `SqliteRepository` takes a snapshot of a user-supplied blank SQLite project, writes in one transaction, and runs SQLite `quick_check` before publishing a standalone file. Both adapters publish the completed project to a new filename and keep the source template intact.
+
+The SQLite mapping uses the existing Jet model fields and the public EA repository structure. Sparx documents the SQLite format, publishes a blank base project, and describes how packages and diagram placements map to repository tables. [File based projects](https://sparxsystems.com/enterprise_architect_user_guide/17.2/the_model_repository/createamodeloverview.html) · [Sparx base repositories](https://sparxsystems.com/resources/repositories/) · [Package class](https://sparxsystems.com/enterprise_architect_user_guide/17.2/add-ins___scripting/package_2.html) · [Diagram package](https://sparxsystems.com/enterprise_architect_user_guide/17.1/add-ins___scripting/diagram.html)
+
+The [hand-written test fixture](../src/test/resources/synthetic-ea.sql) covers the model tables only. Automated tests check SQLite integrity, reference data, hierarchy, relationship endpoints, diagram placement references, output conflicts, and cleanup after a failed write. The fixture is designed for database tests. To generate a project for EA, supply a full blank EA template with its reference data.
+
+**Client verification.** The v0.2.0 EAP was generated from the legacy library JSON and the same local blank Jet 4.0 template used for Alpha validation. The EA 12.0.1209 automation interface opened the project, read six diagram objects and five diagram links, and verified that a changed element name and position persisted after reopening. QEA/QEAX output remains unverified in EA 16/17.
+
+## Historical Alpha scope
 
 EA Generator 0.1.0 Alpha uses Java 17 and Jackcess 5.0.0 to write a Jet 4.0 `.eap` file from UTF-8 JSON and a compatible blank EABase template. Each input produces one root model, one package, and one UML use case diagram. QEA/QEAX and other UML diagram types are outside this version’s supported formats and features. This is an early preview for evaluation. [Published Alpha release notes](https://github.com/nz20060721/EA-Generator/releases/tag/v0.1.0-alpha)
 
 Generation writes to a temporary copy of the template and moves it to the requested output path only after the write succeeds. The template is kept intact. Generation runs without the EA client or its automation interface. [Generator implementation](../src/main/java/io/eagenerator/EapGenerator.java)
 
-## Compatibility tests
+## Alpha client compatibility tests
 
 These results are from the project author’s Alpha validation. The EA client tested was **Enterprise Architect 12.0.1209**.
 
@@ -47,6 +57,6 @@ Jackcess readback checked the package hierarchy, Chinese names, element rectangl
 
 ## Third-party terms
 
-The [MIT License](../LICENSE) covers the project’s own source. Bundled dependencies such as Jackcess, Jackson, and SLF4J follow their respective licenses, with details in the [third-party notices](../THIRD-PARTY-NOTICES.txt).
+The [MIT License](../LICENSE) covers the project’s own source. Jackcess, SQLite JDBC, Jackson, and SLF4J follow their respective licenses. [Third-party notices](../THIRD-PARTY-NOTICES.txt)
 
 Obtain the blank EABase template yourself. The source and binary distributions provide sample JSON so you can generate an `.eap` locally using your own template. Sparx template content is subject to its rights holder’s terms. Check the applicable permissions before distributing files that contain it. [Sparx Enterprise Architect EULA](https://sparxsystems.com/products/ea/17.2/eula.html)

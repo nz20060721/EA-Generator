@@ -2,13 +2,23 @@
 
 [项目首页](../README.zh-CN.md) · [English](technical.md)
 
-## Alpha 版范围
+## v0.2.0 工程生成
+
+`ModelInput` 校验两种 JSON 输入并转换成统一的 `UseCaseModel`。两个后端共用 `EaModelWriter`，把模型映射到六张 EA 模型表。Jet 后端通过 Jackcess 写入模板副本。SQLite 后端对用户提供的空白模板创建快照，在事务中写入，并通过 `quick_check` 后输出单文件工程。两个后端均在写入完成后发布到新路径，保留源模板。
+
+SQLite 后端沿用 Jet 版的模型字段，并参考 Sparx 公开的 EA 存储格式和模型表说明。Sparx 提供空白 SQLite 模板，并公开包和图元在数据库中的映射关系。[文件型工程](https://sparxsystems.com/enterprise_architect_user_guide/17.2/the_model_repository/createamodeloverview.html) · [Sparx 空白模板](https://sparxsystems.com/resources/repositories/) · [Package 类](https://sparxsystems.com/enterprise_architect_user_guide/17.2/add-ins___scripting/package_2.html) · [Diagram 包](https://sparxsystems.com/enterprise_architect_user_guide/17.1/add-ins___scripting/diagram.html)
+
+[自建测试库](../src/test/resources/synthetic-ea.sql) 覆盖六张模型表。自动化测试检查 SQLite 完整性、模板参考数据、模型层级、关系端点、图元位置引用、输出冲突及写入失败后的清理。用于 EA 的项目须基于包含参考数据的完整空白模板。
+
+**客户端验证。** v0.2.0 使用旧版图书借阅 JSON 和 Alpha 实测所用的本地空白 Jet 4.0 模板生成 EAP。通过 EA 12.0.1209 的自动化接口打开工程，读到 6 个图元和 5 条图中连线。修改元素名称和位置后，重新打开工程确认修改已保存。QEA/QEAX 尚未在 EA 16/17 中验证。
+
+## Alpha 版范围（历史）
 
 EA Generator 0.1.0 Alpha 使用 Java 17 和 Jackcess 5.0.0，根据 UTF-8 JSON 和兼容的空白 EABase 模板生成 Jet 4.0 `.eap`。每份输入生成一个模型根、一个包和一张 UML 用例图。目前仅支持这一工程格式和图类型，尚不支持 QEA/QEAX 或其他 UML 图。此版本供预览试用。[Alpha 发布说明](https://github.com/nz20060721/EA-Generator/releases/tag/v0.1.0-alpha)
 
 生成器在模板的临时副本上写入，成功后才将副本移到指定的输出路径。原始模板保留。生成过程无需 EA 客户端或其自动化接口。[生成器源码](../src/main/java/io/eagenerator/EapGenerator.java)
 
-## 兼容性实测
+## Alpha 版客户端实测
 
 下表记录项目作者对 Alpha 版的验证。实测使用的 EA 客户端版本为 **Enterprise Architect 12.0.1209**。
 

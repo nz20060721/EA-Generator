@@ -1,0 +1,18 @@
+{
+  "irVersion": 1,
+  "kind": "use-case",
+  "model": "图书借阅系统",
+  "packageName": "借阅用例",
+  "diagram": "图书借阅用例图",
+  "elements": [
+    { "id": "reader", "kind": "actor", "name": "读者" },
+    { "id": "borrow", "kind": "useCase", "name": "借阅图书", "notes": "核验借阅资格。" },
+    { "id": "check", "kind": "useCase", "name": "核验资格" },
+    { "id": "renew", "kind": "useCase", "name": "续借图书" }
+  ],
+  "relationships": [
+    { "type": "association", "from": "reader", "to": "borrow" },
+    { "type": "include", "from": "borrow", "to": "check" },
+    { "type": "extend", "from": "renew", "to": "borrow" }
+  ]
+}
