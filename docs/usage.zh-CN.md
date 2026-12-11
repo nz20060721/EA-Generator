@@ -27,7 +27,9 @@
 
 ## JSON 输入
 
-可从 [`examples/library.json`](../examples/library.json) 开始修改，并保存为 UTF-8 编码。每份 JSON 生成一个模型根、一个包和一张用例图。
+请将输入保存为 UTF-8。可以从[多图工程](../examples/library-project.json)、[单张组件图](../examples/component-ir.json)或[单张用例图](../examples/use-case-ir.json)开始。IR v1 格式见 [JSON Schema](../src/main/resources/schema/ea-generator.schema.json) 和 [CLI 契约](agent-cli.md)。
+
+下表说明继续兼容的旧版 [`examples/library.json`](../examples/library.json)。该格式生成一张用例图。
 
 | 字段 | 内容 |
 | --- | --- |
@@ -50,7 +52,7 @@
 安装 JDK 17 或更高版本及 Maven，在仓库根目录执行以下命令。
 
 ```sh
-mvn clean package
+mvn clean verify
 ```
 
 构建产物为 `target/ea-generator.jar`。在 Windows 下，`generate.cmd` 优先使用这个 JAR，再查找脚本同级的 `ea-generator.jar`。二进制 ZIP 在解压后的根目录提供这个 JAR。

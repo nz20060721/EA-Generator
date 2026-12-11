@@ -15,6 +15,9 @@ interface RepositoryBackend {
     List<String> MODEL_TABLES = List.of(
             "t_package", "t_object", "t_connector", "t_diagram", "t_diagramobjects", "t_diagramlinks");
 
+    List<String> CLASS_MEMBER_TABLES = List.of("t_attribute", "t_operation", "t_operationparams");
+    List<String> DIAGRAM_COLUMNS = List.of("diagram_id", "package_id", "name", "diagram_type");
+
     enum Format {
         EAP("jet4", ".eap"), QEA("sqlite", ".qea"), QEAX("sqlite", ".qeax");
 
@@ -51,13 +54,16 @@ interface RepositoryBackend {
         }
     }
 
-    record Inspection(String storageFormat, int tableCount, Map<String, Long> tables) {}
+    record DiagramSummary(long id, long packageId, String name, String eaType) {}
+
+    record Inspection(String storageFormat, int tableCount, Map<String, Long> tables,
+                      List<DiagramSummary> diagrams) {}
 
     Inspection inspect(Path file) throws IOException;
 
-    void write(UseCaseModel model, Path template, Path temporary) throws IOException;
+    void write(UmlModel model, Path template, Path temporary) throws IOException;
 
-    default Path generate(UseCaseModel model, Path template, Path output) throws IOException {
+    default Path generate(UmlModel model, Path template, Path output) throws IOException {
         Path destination = output.toAbsolutePath().normalize();
         if (Files.exists(destination, LinkOption.NOFOLLOW_LINKS)) {
             throw new CliFailure(OUTPUT_EXISTS, "The output already exists: " + destination);

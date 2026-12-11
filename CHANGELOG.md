@@ -1,6 +1,14 @@
 # Changelog
 
-## 0.2.0 (unreleased)
+## 0.3.0
+
+- Generate UML component diagrams with components, interfaces, dependencies, and interface realizations.
+- Put use case, class, and component diagrams in one EA project. This release integrates the existing class diagram writer with the public CLI, including attributes, operations, parameters, and association multiplicities.
+- Discover diagram kinds through `capabilities`, validate against the expanded IR v1 schema, and list diagram names, EA types and package IDs through read-only `inspect`. Legacy use case JSON and single-diagram IR remain valid.
+- Automated tests exercise `.eap`, `.qea` and `.qeax` generation using synthetic fixtures. EA 12.0.1209 opened the mixed `.eap` example and preserved component edits after reopening. EA 16/17 client verification is pending.
+- Updated Jackson to the 2.21 LTS line to pick up fixes for published dependency advisories.
+
+## 0.2.0
 
 - Added IR v1 and a bundled JSON Schema for UML use case input. Legacy JSON is accepted and returned in canonical form by `validate --json`.
 - Added `capabilities` and `validate`, and added structured JSON responses and stable exit codes to all four commands.

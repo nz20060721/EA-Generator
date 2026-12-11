@@ -8,9 +8,8 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.cfg.CoercionAction;
 import com.fasterxml.jackson.databind.cfg.CoercionInputShape;
 import com.fasterxml.jackson.databind.json.JsonMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.fasterxml.jackson.databind.type.LogicalType;
-import io.eagenerator.UseCaseModel.Element;
-import io.eagenerator.UseCaseModel.Relationship;
 
 import java.io.IOException;
 import java.math.BigDecimal;
@@ -25,10 +24,10 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 import static io.eagenerator.CliFailure.Code.*;
-import static io.eagenerator.UseCaseModel.*;
+import static io.eagenerator.UmlModel.*;
 
 final class ModelInput {
-    static final String SCHEMA = "/schema/ea-generator-use-case.schema.json";
+    static final String SCHEMA = "/schema/ea-generator.schema.json";
     static final JsonMapper JSON = JsonMapper.builder()
             .enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION)
             .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
@@ -39,11 +38,20 @@ final class ModelInput {
                     .setCoercion(CoercionInputShape.Float, CoercionAction.Fail))
             .build();
 
-    record Parsed(String inputFormat, UseCaseModel model) {}
+    record Parsed(String inputFormat, UmlModel model) {}
     private record Legacy(String model, String packageName, String diagram,
                           List<LegacyElement> actors, List<LegacyElement> useCases,
                           List<Relationship> relationships) {}
     private record LegacyElement(String id, String name, String notes) {}
+    private record DiagramName(String packageName, String diagram) {}
+    private record LinkKey(String type, String from, String to) {
+        static LinkKey of(Relationship link) {
+            if ("association".equals(link.type()) && link.from().compareTo(link.to()) > 0) {
+                return new LinkKey(link.type(), link.to(), link.from());
+            }
+            return new LinkKey(link.type(), link.from(), link.to());
+        }
+    }
 
     static Parsed read(Path file) throws IOException {
         JsonNode root;
@@ -55,23 +63,14 @@ final class ModelInput {
         if (root == null || root.isMissingNode()) {
             throw new CliFailure(INVALID_JSON, "The model file is empty.");
         }
-        if (!root.isObject()) {
+        if (!(root instanceof ObjectNode object)) {
             throw invalid("", "The JSON root must be an object.");
         }
-
-        try {
-            return root.has("irVersion") || root.has("kind") || root.has("elements")
-                    ? readIr(root) : readLegacy(root);
-        } catch (JsonMappingException e) {
-            String path = e.getPath().stream()
-                    .map(ref -> ref.getFieldName() == null ? Integer.toString(ref.getIndex())
-                            : ref.getFieldName().replace("~", "~0").replace("/", "~1"))
-                    .collect(Collectors.joining("/", "/", ""));
-            throw invalid(e.getPath().isEmpty() ? "" : path, e.getOriginalMessage());
-        }
+        return root.has("irVersion") || root.has("kind") || root.has("elements") || root.has("diagrams")
+                ? readIr(object) : readLegacy(object);
     }
 
-    private static Parsed readIr(JsonNode root) throws JsonProcessingException {
+    private static Parsed readIr(ObjectNode root) throws JsonProcessingException {
         JsonNode version = root.path("irVersion");
         // JSON Schema treats 1 and 1.0 as the same integer value.
         if (!version.isNumber()) {
@@ -80,38 +79,87 @@ final class ModelInput {
         if (version.decimalValue().compareTo(BigDecimal.ONE) != 0) {
             throw new CliFailure(UNSUPPORTED_IR_VERSION, "Supported IR version: 1.", "/irVersion");
         }
-        if (!KIND.equals(root.path("kind").textValue())) {
-            throw invalid("/kind", "kind must be use-case.");
+        String kind = root.path("kind").textValue();
+        String name = bind(root.path("model"), String.class, "/model");
+        requireName(name, "/model");
+        List<Diagram> diagrams = new ArrayList<>();
+        if (PROJECT.equals(kind)) {
+            root.fieldNames().forEachRemaining(field -> {
+                if (!Set.of("irVersion", "kind", "model", "diagrams").contains(field)) {
+                    throw invalid("/" + pointer(field), "Unknown project property: " + field);
+                }
+            });
+            JsonNode entries = root.path("diagrams");
+            if (!entries.isArray() || entries.isEmpty()) {
+                throw invalid("/diagrams", "Provide an array with at least one diagram.");
+            }
+            Set<DiagramName> names = new HashSet<>();
+            for (int i = 0; i < entries.size(); i++) {
+                String path = "/diagrams/" + i;
+                Diagram diagram = readDiagram(entries.get(i), path);
+                if (!names.add(new DiagramName(diagram.packageName(), diagram.diagram()))) {
+                    throw invalid(path + "/diagram", "The diagram name must be unique within its package.");
+                }
+                diagrams.add(diagram);
+            }
+        } else {
+            ObjectNode single = root.deepCopy();
+            single.remove(List.of("irVersion", "model"));
+            diagrams.add(readDiagram(single, ""));
         }
-        if (!root.path("elements").isArray()) {
-            throw invalid("/elements", "elements must be an array.");
-        }
-        if (!root.path("relationships").isArray()) {
-            throw invalid("/relationships", "relationships must be an array.");
-        }
-        Ir input = JSON.treeToValue(root, Ir.class);
-        Map<String, String> kinds = new HashMap<>();
-        for (int i = 0; i < input.elements().size(); i++) {
-            index(input.elements().get(i), "/elements/" + i, kinds);
-        }
-        if (!kinds.containsValue(ACTOR) || !kinds.containsValue(USE_CASE)) {
-            throw invalid("/elements", "At least one actor and one use case are required.");
-        }
-        return finish("ir", input.model(), input.packageName(), input.diagram(),
-                input.elements(), input.relationships(), kinds);
+        return new Parsed("ir", new UmlModel(VERSION, kind, name, diagrams));
     }
 
-    private record Ir(JsonNode irVersion, String kind, String model, String packageName, String diagram,
-                      List<Element> elements, List<Relationship> relationships) {}
+    private static Diagram readDiagram(JsonNode input, String path) throws JsonProcessingException {
+        if (!input.isObject()) {
+            throw invalid(path, "A diagram must be an object.");
+        }
+        DiagramKind kind = DiagramKind.fromId(input.path("kind").textValue());
+        if (kind == null) {
+            throw invalid(path + "/kind", "Diagram kind must be use-case, class, or component.");
+        }
+        for (String field : List.of("elements", "relationships")) {
+            if (!input.path(field).isArray()) {
+                throw invalid(path + "/" + field, field + " must be an array.");
+            }
+        }
+        Diagram diagram = bind(input, Diagram.class, path);
+        Map<String, String> kinds = new HashMap<>();
+        for (int i = 0; i < diagram.elements().size(); i++) {
+            String elementPath = path + "/elements/" + i;
+            Element element = diagram.elements().get(i);
+            index(element, elementPath, kind, kinds);
+            JsonNode fields = input.path("elements").get(i);
+            if (kind == DiagramKind.CLASS_DIAGRAM) {
+                validateMembers(element, elementPath);
+            } else {
+                rejectFields(fields, elementPath, List.of("attributes", "operations"));
+            }
+        }
+        if (kind == DiagramKind.USE_CASE_DIAGRAM && (!kinds.containsValue(ACTOR) || !kinds.containsValue(USE_CASE))) {
+            throw invalid(path + "/elements", "At least one actor and one use case are required.");
+        }
+        if (kind == DiagramKind.CLASS_DIAGRAM && kinds.isEmpty()) {
+            throw invalid(path + "/elements", "At least one class is required.");
+        }
+        if (kind == DiagramKind.COMPONENT_DIAGRAM && !kinds.containsValue(COMPONENT)) {
+            throw invalid(path + "/elements", "At least one component is required.");
+        }
+        validateDiagram(diagram, kind, kinds, input.path("relationships"), path);
+        return diagram;
+    }
 
-    private static Parsed readLegacy(JsonNode root) throws JsonProcessingException {
-        Legacy input = JSON.treeToValue(root, Legacy.class);
+    private static Parsed readLegacy(ObjectNode root) throws JsonProcessingException {
+        Legacy input = bind(root, Legacy.class, "");
         List<Element> elements = new ArrayList<>();
         Map<String, String> kinds = new HashMap<>();
         addLegacy(input.actors(), "/actors", ACTOR, elements, kinds);
         addLegacy(input.useCases(), "/useCases", USE_CASE, elements, kinds);
-        return finish("legacy", input.model(), input.packageName(), input.diagram(),
-                elements, input.relationships(), kinds);
+        requireName(input.model(), "/model");
+        var diagram = new Diagram(DiagramKind.USE_CASE_DIAGRAM.id, input.packageName(), input.diagram(),
+                elements, input.relationships());
+        validateDiagram(diagram, DiagramKind.USE_CASE_DIAGRAM, kinds, root.path("relationships"), "");
+        return new Parsed("legacy", new UmlModel(VERSION, diagram.kind(), input.model(), List.of(diagram)));
     }
 
     private static void addLegacy(List<LegacyElement> group, String path, String kind,
@@ -121,21 +169,21 @@ final class ModelInput {
         }
         for (int i = 0; i < group.size(); i++) {
             LegacyElement entry = group.get(i);
-            Element element = entry == null ? null : new Element(entry.id(), kind, entry.name(), entry.notes());
-            index(element, path + "/" + i, kinds);
+            Element element = entry == null ? null : new Element(entry.id(), kind, entry.name(), entry.notes(), null, null);
+            index(element, path + "/" + i, DiagramKind.USE_CASE_DIAGRAM, kinds);
             elements.add(element);
         }
     }
 
-    private static void index(Element element, String path, Map<String, String> kinds) {
+    private static void index(Element element, String path, DiagramKind kind, Map<String, String> kinds) {
         if (element == null) {
             throw invalid(path, "An element must be an object.");
         }
         if (element.id() == null || element.id().isBlank() || !element.id().equals(element.id().strip())) {
             throw invalid(path + "/id", "An ID must be nonempty and have no surrounding whitespace.");
         }
-        if (!ACTOR.equals(element.kind()) && !USE_CASE.equals(element.kind())) {
-            throw invalid(path + "/kind", "Element kind must be actor or useCase.");
+        if (element.kind() == null || !kind.elementKinds.contains(element.kind())) {
+            throw invalid(path + "/kind", "Invalid element kind for a " + kind.id + " diagram.");
         }
         requireName(element.name(), path + "/name");
         if (kinds.putIfAbsent(element.id(), element.kind()) != null) {
@@ -143,49 +191,103 @@ final class ModelInput {
         }
     }
 
-    private static Parsed finish(String format, String model, String packageName, String diagram,
-                                 List<Element> elements, List<Relationship> links, Map<String, String> kinds) {
-        requireName(model, "/model");
-        requireName(packageName, "/packageName");
-        requireName(diagram, "/diagram");
+    private static void validateMembers(Element element, String path) {
+        if (element.attributes() != null) {
+            for (int i = 0; i < element.attributes().size(); i++) {
+                Attribute attribute = element.attributes().get(i);
+                String at = path + "/attributes/" + i;
+                if (attribute == null) throw invalid(at, "An attribute must be an object.");
+                validateMember(attribute.name(), attribute.type(), at);
+            }
+        }
+        if (element.operations() != null) {
+            for (int i = 0; i < element.operations().size(); i++) {
+                Operation operation = element.operations().get(i);
+                String at = path + "/operations/" + i;
+                if (operation == null) throw invalid(at, "An operation must be an object.");
+                validateMember(operation.name(), operation.type(), at);
+                if (operation.parameters() == null) continue;
+                for (int j = 0; j < operation.parameters().size(); j++) {
+                    Parameter parameter = operation.parameters().get(j);
+                    String param = at + "/parameters/" + j;
+                    if (parameter == null) throw invalid(param, "A parameter must be an object.");
+                    validateMember(parameter.name(), parameter.type(), param);
+                }
+            }
+        }
+    }
+
+    private static void validateMember(String name, String type, String path) {
+        requireName(name, path + "/name");
+        requireName(type, path + "/type");
+    }
+
+    private static void validateDiagram(Diagram diagram, DiagramKind kind, Map<String, String> kinds,
+                                        JsonNode originalLinks, String path) {
+        requireName(diagram.packageName(), path + "/packageName");
+        requireName(diagram.diagram(), path + "/diagram");
+        List<Relationship> links = diagram.relationships();
         if (links == null) {
-            throw invalid("/relationships", "relationships must be an array (use [] for none).");
+            throw invalid(path + "/relationships", "relationships must be an array (use [] for none).");
         }
-        Set<Relationship> seen = new HashSet<>();
+        Set<LinkKey> seen = new HashSet<>();
         for (int i = 0; i < links.size(); i++) {
+            String at = path + "/relationships/" + i;
             Relationship link = links.get(i);
-            String path = "/relationships/" + i;
-            if (link == null) {
-                throw invalid(path, "A relationship must be an object.");
+            if (link == null) throw invalid(at, "A relationship must be an object.");
+            String from = kinds.get(link.from());
+            String to = kinds.get(link.to());
+            if (from == null) throw invalid(at + "/from", "Source ID must identify an element in this diagram.");
+            if (to == null || link.from().equals(link.to())) {
+                throw invalid(at + "/to", "Target ID must identify a different element in this diagram.");
             }
-            if (link.from() == null || !kinds.containsKey(link.from())) {
-                throw invalid(path + "/from", "Source ID must identify an element.");
+            if (link.type() == null || !kind.relationshipTypes.contains(link.type())) {
+                throw invalid(at + "/type", "Invalid relationship type for a " + kind.id + " diagram.");
             }
-            if (link.to() == null || !kinds.containsKey(link.to()) || link.from().equals(link.to())) {
-                throw invalid(path + "/to", "Target ID must identify a different element.");
-            }
-            boolean fromActor = ACTOR.equals(kinds.get(link.from()));
-            boolean toActor = ACTOR.equals(kinds.get(link.to()));
-            Relationship key = link;
-            if ("association".equals(link.type())) {
-                if (fromActor == toActor) {
-                    throw invalid(path, "association requires an actor and a use case.");
+            switch (kind) {
+                case USE_CASE_DIAGRAM -> {
+                    if ("association".equals(link.type())) {
+                        if (from.equals(to)) throw invalid(at, "association requires an actor and a use case.");
+                    } else if (!USE_CASE.equals(from) || !USE_CASE.equals(to)) {
+                        throw invalid(at, link.type() + " requires two use cases.");
+                    }
+                    rejectFields(originalLinks.get(i), at, List.of("name", "sourceMultiplicity", "targetMultiplicity"));
                 }
-                if (toActor) {
-                    key = new Relationship(link.type(), link.to(), link.from());
+                case CLASS_DIAGRAM -> {
+                    if (link.name() != null) requireName(link.name(), at + "/name");
+                    if (link.sourceMultiplicity() != null) requireName(link.sourceMultiplicity(), at + "/sourceMultiplicity");
+                    if (link.targetMultiplicity() != null) requireName(link.targetMultiplicity(), at + "/targetMultiplicity");
                 }
-            } else if ("include".equals(link.type()) || "extend".equals(link.type())) {
-                if (fromActor || toActor) {
-                    throw invalid(path, link.type() + " requires two use cases.");
+                case COMPONENT_DIAGRAM -> {
+                    if ("realization".equals(link.type()) && (!COMPONENT.equals(from) || !INTERFACE.equals(to))) {
+                        throw invalid(at, "realization must run from a component to an interface.");
+                    }
+                    rejectFields(originalLinks.get(i), at, List.of("name", "sourceMultiplicity", "targetMultiplicity"));
                 }
-            } else {
-                throw invalid(path + "/type", "Relationship type must be association, include, or extend.");
             }
-            if (!seen.add(key)) {
-                throw invalid(path, "Duplicate relationship.");
-            }
+            if (!seen.add(LinkKey.of(link))) throw invalid(at, "Duplicate relationship.");
         }
-        return new Parsed(format, new UseCaseModel(VERSION, KIND, model, packageName, diagram, elements, links));
+    }
+
+    private static void rejectFields(JsonNode node, String path, List<String> fields) {
+        for (String field : fields) {
+            if (node.has(field)) throw invalid(path + "/" + field, "Property " + field + " is only valid on a class diagram.");
+        }
+    }
+
+    private static <T> T bind(JsonNode input, Class<T> type, String prefix) throws JsonProcessingException {
+        try {
+            return JSON.treeToValue(input, type);
+        } catch (JsonMappingException e) {
+            String path = e.getPath().stream()
+                    .map(ref -> ref.getFieldName() == null ? Integer.toString(ref.getIndex()) : pointer(ref.getFieldName()))
+                    .collect(Collectors.joining("/"));
+            throw invalid(path.isEmpty() ? prefix : prefix + "/" + path, e.getOriginalMessage());
+        }
+    }
+
+    private static String pointer(String field) {
+        return field.replace("~", "~0").replace("/", "~1");
     }
 
     private static void requireName(String name, String path) {

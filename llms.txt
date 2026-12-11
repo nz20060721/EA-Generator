@@ -1,6 +1,6 @@
 # EA Generator
 
-> EA Generator is an Agent First Java CLI that generates an Enterprise Architect project containing one UML use case diagram from structured JSON.
+> EA Generator is an Agent First Java CLI that generates an Enterprise Architect project with use case, class, or component diagrams from structured JSON.
 
 The CLI offers `capabilities`, `validate`, `generate`, and `inspect` with versioned JSON responses. Build with JDK 17 and `mvn clean verify`. To generate an EA project, supply a compatible blank template you are authorized to use.
 
@@ -14,6 +14,8 @@ The CLI offers `capabilities`, `validate`, `generate`, and `inspect` with versio
 
 ## Examples and schema
 
+- [Multi-diagram IR example](https://raw.githubusercontent.com/nz20060721/EA-Generator/main/examples/library-project.json): Use case, class, and component diagrams in one project.
+
 - [IR v1 example](https://raw.githubusercontent.com/nz20060721/EA-Generator/main/examples/use-case-ir.json): Sample input with use cases, actors, and relationships.
-- [Use case JSON Schema](https://raw.githubusercontent.com/nz20060721/EA-Generator/main/src/main/resources/schema/ea-generator-use-case.schema.json): Input structure for the versioned model.
+- [UML JSON Schema](https://raw.githubusercontent.com/nz20060721/EA-Generator/main/src/main/resources/schema/ea-generator.schema.json): Input structure for the versioned model.
 - [Python workflow](https://raw.githubusercontent.com/nz20060721/EA-Generator/main/examples/agent-workflow.py): Standard-library example that calls the CLI and parses its responses.

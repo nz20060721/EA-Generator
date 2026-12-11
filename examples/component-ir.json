@@ -1,0 +1,13 @@
+{
+  "irVersion": 1,
+  "model": "Library",
+  "kind": "component",
+  "packageName": "Architecture",
+  "diagram": "Library services",
+  "elements": [
+    {"id": "desk", "kind": "component", "name": "Borrowing desk"},
+    {"id": "search", "kind": "interface", "name": "Catalog search"},
+    {"id": "catalog", "kind": "component", "name": "Catalog service"}
+  ],
+  "relationships": [{"type": "dependency", "from": "desk", "to": "search"}, {"type": "realization", "from": "catalog", "to": "search"}]
+}

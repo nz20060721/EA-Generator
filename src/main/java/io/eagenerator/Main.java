@@ -65,8 +65,11 @@ public final class Main {
 
     private static Outcome validate(Path model) throws IOException {
         ModelInput.Parsed parsed = ModelInput.read(model);
-        return new Outcome(Map.of("inputFormat", parsed.inputFormat(), "model", parsed.model()),
-                "Valid model (" + parsed.inputFormat() + "): " + parsed.model().diagram());
+        return new Outcome(Map.of("inputFormat", parsed.inputFormat(), "model", parsed.model().canonical()),
+                "Valid model (" + parsed.inputFormat() + "): "
+                        + (UmlModel.PROJECT.equals(parsed.model().kind())
+                           ? parsed.model().model() + " (" + parsed.model().diagrams().size() + " diagrams)"
+                           : parsed.model().diagrams().get(0).diagram()));
     }
 
     private static Outcome generate(List<String> words) throws IOException {
@@ -103,7 +106,7 @@ public final class Main {
         if (explicitFormat != null && Format.named(explicitFormat) != format) {
             throw usage("The output extension must match --format " + explicitFormat + ".");
         }
-        UseCaseModel input = ModelInput.read(model).model();
+        UmlModel input = ModelInput.read(model).model();
         Path written = format.open().generate(input, template, output);
         return new Outcome(Map.of("format", format.id(), "backend", format.backend, "output", written.toString()),
                 "Created " + written);
@@ -117,9 +120,14 @@ public final class Main {
                 .append(" | tables: ").append(inspection.tableCount());
         inspection.tables().forEach((name, count) -> display.append(System.lineSeparator()).append(name)
                 .append(": ").append(count == null ? "missing" : count));
+        for (var diagram : inspection.diagrams()) {
+            display.append(System.lineSeparator()).append("Diagram ").append(diagram.id())
+                    .append(" [").append(diagram.eaType()).append("] ").append(diagram.name())
+                    .append(" (package ").append(diagram.packageId()).append(')');
+        }
         return new Outcome(Map.of("format", format.id(), "backend", format.backend,
                 "storageFormat", inspection.storageFormat(), "tableCount", inspection.tableCount(),
-                "tables", inspection.tables()), display.toString());
+                "tables", inspection.tables(), "diagrams", inspection.diagrams()), display.toString());
     }
 
     private static Outcome capabilities(List<String> words) throws IOException {
@@ -140,11 +148,13 @@ public final class Main {
         Map<String, Integer> errorCodes = new LinkedHashMap<>();
         for (CliFailure.Code code : CliFailure.Code.values()) errorCodes.put(code.name(), code.exit);
         String version = Main.class.getPackage().getImplementationVersion();
-        if (version == null) version = "0.2.0";
-        return new Outcome(Map.of("version", version, "irVersion", UseCaseModel.VERSION, "json", true,
+        if (version == null) version = "0.3.0";
+        return new Outcome(Map.of("version", version, "irVersion", UmlModel.VERSION, "json", true,
                 "commands", List.of("generate", "validate", "inspect", "capabilities"),
-                "formats", formats, "exitCodes", errorCodes, "schemaCommand", "capabilities --schema"),
-                "EA Generator " + version + " | IR 1 | EAP verified in EA 12.0.1209 | QEA/QEAX client verification pending"
+                "formats", formats, "exitCodes", errorCodes, "schemaCommand", "capabilities --schema",
+                "diagramKinds", Arrays.stream(UmlModel.DiagramKind.values()).map(kind -> kind.id).toList(),
+                "multiDiagram", true),
+                "EA Generator " + version + " | IR 1 | Use case, class, and component diagrams | Multi-diagram projects"
                         + System.lineSeparator() + USAGE_TEXT);
     }
 

@@ -2,19 +2,19 @@
 
 [项目首页](../README.zh-CN.md) · [English](technical.md)
 
-## v0.2.0 工程生成
+## v0.3.0 工程生成
 
-`ModelInput` 校验两种 JSON 输入并转换成统一的 `UseCaseModel`。两个后端共用 `EaModelWriter`，把模型映射到六张 EA 模型表。Jet 后端通过 Jackcess 写入模板副本。SQLite 后端对用户提供的空白模板创建快照，在事务中写入，并通过 `quick_check` 后输出单文件工程。两个后端均在写入完成后发布到新路径，保留源模板。
+`ModelInput` 校验 IR v1 或旧版用例图 JSON，并转成统一的 `UmlModel`。两个后端共用 `EaModelWriter` 写入模型根、子包和图表。Jet 后端通过 Jackcess 写入模板副本。SQLite 后端对用户提供的空白模板创建快照，在事务中写入，并通过 `quick_check` 后输出单文件工程。两个后端均在写入完成后发布到新路径，保留源模板。
 
 SQLite 后端沿用 Jet 版的模型字段，并参考 Sparx 公开的 EA 存储格式和模型表说明。Sparx 提供空白 SQLite 模板，并公开包和图元在数据库中的映射关系。[文件型工程](https://sparxsystems.com/enterprise_architect_user_guide/17.2/the_model_repository/createamodeloverview.html) · [Sparx 空白模板](https://sparxsystems.com/resources/repositories/) · [Package 类](https://sparxsystems.com/enterprise_architect_user_guide/17.2/add-ins___scripting/package_2.html) · [Diagram 包](https://sparxsystems.com/enterprise_architect_user_guide/17.1/add-ins___scripting/diagram.html)
 
-[自建测试库](../src/test/resources/synthetic-ea.sql) 覆盖六张模型表。自动化测试检查 SQLite 完整性、模板参考数据、模型层级、关系端点、图元位置引用、输出冲突及写入失败后的清理。用于 EA 的项目须基于包含参考数据的完整空白模板。
+[自建测试库](../src/test/resources/synthetic-ea.sql) 包含六张核心模型表、三张类成员表及一条自建参考记录。自动化测试检查 SQLite 完整性、模板参考数据、模型层级、关系端点、图元位置引用、输出冲突及写入失败后的清理。用于 EA 的项目须基于包含参考数据的完整空白模板。
 
-**客户端验证。** v0.2.0 使用旧版图书借阅 JSON 和 Alpha 实测所用的本地空白 Jet 4.0 模板生成 EAP。通过 EA 12.0.1209 的自动化接口打开工程，读到 6 个图元和 5 条图中连线。修改元素名称和位置后，重新打开工程确认修改已保存。QEA/QEAX 尚未在 EA 16/17 中验证。
+**客户端验证。** 使用 Schema 1220 空白 Jet 4.0 模板生成[混合图书馆示例](../examples/library-project.json)。通过 EA 12.0.1209 的自动化接口打开后读到两个包和三张图，核对了组件关系类型、类成员和关联多重度，并确认组件名称与位置的修改在重开工程后保留。[组件图](../examples/component-ea12.png)由该客户端实际导出。QEA/QEAX 已通过自动化数据库测试，EA 16/17 客户端待验证。
 
 ## Alpha 版范围（历史）
 
-EA Generator 0.1.0 Alpha 使用 Java 17 和 Jackcess 5.0.0，根据 UTF-8 JSON 和兼容的空白 EABase 模板生成 Jet 4.0 `.eap`。每份输入生成一个模型根、一个包和一张 UML 用例图。目前仅支持这一工程格式和图类型，尚不支持 QEA/QEAX 或其他 UML 图。此版本供预览试用。[Alpha 发布说明](https://github.com/nz20060721/EA-Generator/releases/tag/v0.1.0-alpha)
+EA Generator 0.1.0 Alpha 使用 Java 17 和 Jackcess 5.0.0，根据 UTF-8 JSON 和兼容的空白 EABase 模板生成 Jet 4.0 `.eap`。每份输入生成一个模型根、一个包和一张 UML 用例图。该预览版本支持上述工程格式和图类型。[Alpha 发布说明](https://github.com/nz20060721/EA-Generator/releases/tag/v0.1.0-alpha)
 
 生成器在模板的临时副本上写入，成功后才将副本移到指定的输出路径。原始模板保留。生成过程无需 EA 客户端或其自动化接口。[生成器源码](../src/main/java/io/eagenerator/EapGenerator.java)
 
@@ -42,7 +42,7 @@ EFD3F7EF3997DE7041CD53CDCFF69DCC91B05E6FECF752926ECCA7B0F1AFBD0F
 
 ## 模型表
 
-生成器写入六张 EA 模型表。在作者的对比中，六张表的列名、字段类型和自动编号设置均与本机 EA 12 模板一致。
+核心写入使用六张 EA 模型表。含类成员的模型按需写入 `t_attribute`、`t_operation` 和 `t_operationparams`，所用的表须存在于模板中。在作者的对比中，六张表的列名、字段类型和自动编号设置均与本机 EA 12 模板一致。
 
 | 表 | 完整图书借阅示例中的内容 |
 | --- | --- |
@@ -59,4 +59,4 @@ EFD3F7EF3997DE7041CD53CDCFF69DCC91B05E6FECF752926ECCA7B0F1AFBD0F
 
 项目自有源码使用 [MIT 许可证](../LICENSE)。打包的 Jackcess、Jackson、SLF4J 等依赖适用各自的许可证，见[第三方声明](../THIRD-PARTY-NOTICES.txt)。
 
-空白 EABase 模板须由用户自行获取。源码及二进制发行包提供示例 JSON，用户可使用自备模板在本地生成 `.eap`。Sparx 模板内容适用其权利人的条款，分发含有该内容的文件前，请先确认适用授权。[Sparx Enterprise Architect 许可协议](https://sparxsystems.com/products/ea/17.2/eula.html)
+空白 EABase 模板须由用户自行获取。源码及二进制发行包提供示例 JSON，用户可使用自备模板在本地生成 EA 工程。Sparx 模板内容适用其权利人的条款，分发含有该内容的文件前，请先确认适用授权。[Sparx Enterprise Architect 许可协议](https://sparxsystems.com/products/ea/17.2/eula.html)
