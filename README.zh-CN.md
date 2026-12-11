@@ -1,14 +1,19 @@
 # EA Generator
 
+[![Maven CI](https://github.com/nz20060721/EA-Generator/actions/workflows/maven.yml/badge.svg?branch=main&event=push)](https://github.com/nz20060721/EA-Generator/actions/workflows/maven.yml)
+[![最新正式版](https://img.shields.io/github/v/release/nz20060721/EA-Generator?label=release)](https://github.com/nz20060721/EA-Generator/releases/latest)
+[![MIT 许可证](https://img.shields.io/github/license/nz20060721/EA-Generator?label=license)](LICENSE)
+[![Java 17+](https://img.shields.io/badge/Java-17%2B-ED8B00)](docs/usage.zh-CN.md#从源码构建)
+
 [English](README.md) · 简体中文
 
 **Agent First。从 JSON 模型生成可编辑的 Enterprise Architect 工程。** 把 Schema 交给 Agent，用命令行校验、生成并检查工程，再在 EA 中接着建模。
 
-| 图类型 | 可表达内容 | 示例 |
+| 图类型 | 可表达内容 | 示例输入 |
 | --- | --- | --- |
-| 用例图 | 参与者、用例、关联、包含、扩展 | [用例图 IR](examples/use-case-ir.json) |
-| 类图 | 类、属性、操作、参数和带多重度的关联 | [图书馆工程](examples/library-project.json) |
-| 组件图 | 组件、接口、依赖和实现关系 | [组件图 IR](examples/component-ir.json) |
+| [用例图](#用例图) | 参与者、用例、关联、包含、扩展 | [用例图 IR](examples/use-case-ir.json) |
+| [类图](#类图) | 类、属性、操作、参数和带多重度的关联 | [图书馆工程](examples/library-project.json) |
+| [组件图](#组件图) | 组件、接口、依赖和实现关系 | [组件图 IR](examples/component-ir.json) |
 
 可生成单张图，也可用一份 [工程 JSON](examples/library-project.json) 把三种图放进同一个 EA 工程。
 
@@ -23,9 +28,38 @@ java -jar target/ea-generator.jar generate examples/library-project.json --templ
 java -jar target/ea-generator.jar inspect library.eap
 ```
 
-在 EA 中打开 `library.eap`。**Library → Architecture** 下是类图和组件图，借阅用例图在单独的包中。
+在 EA 中打开 `library.eap`。[图书馆工程示例](examples/library-project.json)将三张图组织在两个包下。
 
-![从 EA 12 实际导出的图书馆服务组件图](examples/component-ea12.png)
+```text
+Library
+├── Architecture
+│   ├── Library services     （组件图）
+│   └── Library domain       （类图）
+└── 借阅用例
+    └── 图书借阅用例图          （用例图）
+```
+
+## 示例图集
+
+下方三张示例图均由 Enterprise Architect 12.0.1209 实际导出。
+
+### 用例图
+
+读者可以借书和还书。借阅包含资格校验，逾期处理是还书用例的扩展。此图展示独立的[旧版用例图示例](examples/library.json)。
+
+![图书借阅用例图，含读者、图书管理员及包含和扩展关系](examples/library-ea12.png)
+
+### 类图
+
+`Reader` 有借阅卡号，可关联零到多条借阅记录。`Loan` 的续借操作接收一个整数参数。[图书馆工程输入](examples/library-project.json)
+
+![图书馆类图，展示卡号属性、续借操作以及一对多关联](examples/library-class-ea12.png)
+
+### 组件图
+
+借阅服务台依赖目录查询接口，目录服务实现这个接口。[组件图输入](examples/component-ir.json)
+
+![图书馆组件图，展示两个组件与目录查询接口之间的依赖和实现关系](examples/component-ea12.png)
 
 ## 格式与验证
 
