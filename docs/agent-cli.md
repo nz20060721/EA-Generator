@@ -8,9 +8,9 @@ Start with the commands in the [Quick start](../README.md#quick-start) or run th
 
 可先执行[快速开始](../README.zh-CN.md#快速开始)中的命令，或直接运行[仅依赖标准库的 Python 示例](../examples/agent-workflow.py)。
 
-1. Use `capabilities --json` to discover commands, output formats, response version, and exit codes. / 查询命令、输出格式、响应版本和退出码。
+1. Use `capabilities --json` to discover commands, diagram kinds, multi-diagram support, formats and exit codes. / 查询命令、图类型、多图工程支持、输出格式和退出码。
 2. Use `capabilities --schema --json` to obtain JSON Schema in `result.schema`. Without `--json`, this command prints the schema itself. / 获取 JSON Schema，省略 `--json` 时直接输出 Schema。
-3. Build a model using [IR v1](../examples/use-case-ir.json), then run `validate ... --json`. Its `result.model` is canonical IR, including when the input uses the v0.1 structure. / 校验模型，读取 `result.model` 获取统一 IR。
+3. Build a model using the [multi-diagram IR](../examples/library-project.json) or the [single component IR](../examples/component-ir.json), then run `validate ... --json`. Its `result.model` is canonical IR, including when the input uses the v0.1 structure. / 校验模型，读取 `result.model` 获取统一 IR。
 4. Use a closed, blank project that you obtained locally as the template. Call `generate` and pass the returned `result.output` to `inspect`. / 使用自行取得且已关闭的空白模板，从生成结果中取输出路径并检查。
 
 The JAR commands take arguments and file paths without reading stdin or prompting. Missing required arguments produce `USAGE`. Capture stdout, stderr, and the exit code separately so the caller can report a JVM launch failure or another process failure that produces no JSON envelope.
@@ -22,6 +22,22 @@ Use matching template storage. SQLite accepts a blank `.qea` or `.qeax` template
 SQLite 支持空白 `.qea`、`.qeax` 模板和两种输出扩展名。Jet 使用空白 Jet 4.0 `.eap`、`.eapx` 模板，输出 `.eap`。命令按输出扩展名选择后端，若使用 `--format`，两者必须一致。
 
 A blank template has empty element, diagram and relationship tables. SQLite accepts zero model packages or one root package. Jet requires one root package. / 空白模板的元素、图和关系表应为空。SQLite 允许没有模型包或只有一个根包，Jet 要求有一个根包。
+
+## Input shapes / 输入结构
+
+A single diagram has `irVersion: 1` and `kind` set to `use-case`, `class`, or `component`. Supply `model`, `packageName`, `diagram`, `elements`, and `relationships`. For a multi-diagram project, use `kind: "project"`, `model`, and a `diagrams` array. Each entry has its own `kind`, `packageName`, `diagram`, `elements`, and `relationships`. Equal package names group diagrams under one package. Diagram names must be unique within a package. Element IDs and relationship endpoints are local to each diagram.
+
+单图模型使用 `irVersion: 1`，`kind` 为 `use-case`、`class` 或 `component`，并提供 `model`、`packageName`、`diagram`、`elements` 和 `relationships`。多图工程使用 `kind: "project"`、`model` 和 `diagrams`。每张图各自声明图类型、包名、图名、元素和关系。相同包名的图放入同一个包，同包内图名唯一。元素 ID 与关系端点只在所属图中解析。
+
+- **Use case / 用例图** · `actor`, `useCase` · `association`, `include`, `extend`
+- **Class / 类图** · `class` · `association` with optional `name`, `sourceMultiplicity`, `targetMultiplicity`. Classes can carry `attributes`, `operations`, and operation `parameters`. / 关联可选名称与两端多重度，类支持属性、操作和操作参数。
+- **Component / 组件图** · `component`, `interface` · `dependency` between two diagram elements, `realization` from component to interface. / 依赖连接图内两个元素，实现关系从组件指向接口。
+
+```sh
+java -jar target/ea-generator.jar validate examples/component-ir.json --json
+java -jar target/ea-generator.jar generate examples/component-ir.json --template blank.qea --output components.qea --json
+java -jar target/ea-generator.jar inspect components.qea --json
+```
 
 ## Response / 响应
 
@@ -40,7 +56,7 @@ To reproduce the validation failure, copy the IR example to `invalid.json`, chan
 将 IR 示例复制为 `invalid.json`，把第一条关系的 `from` 改成 `"missing"`，再运行 `java -jar target/ea-generator.jar validate invalid.json --json`，即可复现退出码 `3` 的校验失败。
 
 ```json
-{"apiVersion":1,"ok":false,"command":"validate","error":{"code":"INVALID_MODEL","message":"Source ID must identify an element.","path":"/relationships/0/from"}}
+{"apiVersion":1,"ok":false,"command":"validate","error":{"code":"INVALID_MODEL","message":"Source ID must identify an element in this diagram.","path":"/relationships/0/from"}}
 ```
 
 Omitting `--template` in `java -jar target/ea-generator.jar generate examples/use-case-ir.json --output library.qea --json` returns exit `2`. This argument error has no `error.path`.
@@ -60,6 +76,6 @@ Omitting `--template` in `java -jar target/ea-generator.jar generate examples/us
 | 4 | `INVALID_PROJECT`, `INVALID_TEMPLATE` | Project unreadable or template unusable / 工程无法读取或模板不可用 |
 | 5 | `OUTPUT_EXISTS` | Choose another destination / 输出已存在 |
 
-`inspect` reports database format and row counts for the six model tables. A missing model table is reported as `null`. The command checks readable database structure. Checking EA desktop behavior requires opening the project in the intended client.
+`inspect` reads the database format, six core table counts, and a `diagrams` array with `id`, `packageId`, `name`, and `eaType`. For example, EA reports a class diagram as `Logical`. A missing model table is reported as `null`. The command checks readable database structure. Checking EA desktop behavior requires opening the project in the intended client.
 
-`inspect` 返回数据库格式和六张模型表的行数，缺失的表以 `null` 表示。EA 桌面客户端能否打开和编辑工程，需要用目标版本实际验证。
+`inspect` 只读返回数据库格式、六张核心表的行数和 `diagrams` 清单，包含图 ID、包 ID、图名与 EA 类型。比如类图的 EA 类型是 `Logical`，缺失的核心表以 `null` 表示。EA 桌面客户端能否打开和编辑工程，需要用目标版本实际验证。

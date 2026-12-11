@@ -1,0 +1,61 @@
+{
+  "irVersion": 1,
+  "kind": "project",
+  "model": "Library",
+  "diagrams": [
+    {
+      "kind": "component",
+      "packageName": "Architecture",
+      "diagram": "Library services",
+      "elements": [
+        {"id": "desk", "kind": "component", "name": "Borrowing desk"},
+        {"id": "search", "kind": "interface", "name": "Catalog search"},
+        {"id": "catalog", "kind": "component", "name": "Catalog service"}
+      ],
+      "relationships": [
+        {"type": "dependency", "from": "desk", "to": "search"},
+        {"type": "realization", "from": "catalog", "to": "search"}
+      ]
+    },
+    {
+      "kind": "class",
+      "packageName": "Architecture",
+      "diagram": "Library domain",
+      "elements": [
+        {"id": "reader", "kind": "class", "name": "Reader", "attributes": [{"name": "cardNumber", "type": "String"}]},
+        {
+          "id": "loan",
+          "kind": "class",
+          "name": "Loan",
+          "operations": [{"name": "renew", "type": "Boolean", "parameters": [{"name": "days", "type": "Integer"}]}]
+        }
+      ],
+      "relationships": [
+        {
+          "type": "association",
+          "from": "reader",
+          "to": "loan",
+          "name": "borrows",
+          "sourceMultiplicity": "1",
+          "targetMultiplicity": "0..*"
+        }
+      ]
+    },
+    {
+      "kind": "use-case",
+      "packageName": "借阅用例",
+      "diagram": "图书借阅用例图",
+      "elements": [
+        {"id": "reader", "kind": "actor", "name": "读者"},
+        {"id": "borrow", "kind": "useCase", "name": "借阅图书", "notes": "核验借阅资格。"},
+        {"id": "check", "kind": "useCase", "name": "核验资格"},
+        {"id": "renew", "kind": "useCase", "name": "续借图书"}
+      ],
+      "relationships": [
+        {"type": "association", "from": "reader", "to": "borrow"},
+        {"type": "include", "from": "borrow", "to": "check"},
+        {"type": "extend", "from": "renew", "to": "borrow"}
+      ]
+    }
+  ]
+}

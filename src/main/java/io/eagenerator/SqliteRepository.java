@@ -12,9 +12,11 @@ import java.sql.PreparedStatement;
 import java.sql.SQLException;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -37,15 +39,37 @@ final class SqliteRepository implements RepositoryBackend {
             for (String table : MODEL_TABLES) {
                 counts.put(table, tables.contains(table) ? count(connection, table) : null);
             }
+            var diagrams = tables.contains("t_diagram") ? inspectDiagrams(connection) : List.<DiagramSummary>of();
             connection.commit();
-            return new Inspection("SQLite", tables.size(), counts);
+            return new Inspection("SQLite", tables.size(), counts, diagrams);
         } catch (SQLException e) {
             throw new CliFailure(INVALID_PROJECT, "Unable to read SQLite project: " + e.getMessage());
         }
     }
 
+    private static List<DiagramSummary> inspectDiagrams(Connection connection) throws SQLException {
+        Set<String> columns = new HashSet<>();
+        try (var statement = connection.createStatement();
+             var rows = statement.executeQuery("PRAGMA table_info(t_diagram)")) {
+            while (rows.next()) columns.add(rows.getString("name").toLowerCase(Locale.ROOT));
+        }
+        if (!columns.containsAll(DIAGRAM_COLUMNS)) return List.of();
+
+        List<DiagramSummary> diagrams = new ArrayList<>();
+        try (var statement = connection.createStatement();
+             var rows = statement.executeQuery("""
+                     SELECT Diagram_ID, Package_ID, Name, Diagram_Type
+                     FROM t_diagram ORDER BY Diagram_ID
+                     """)) {
+            while (rows.next()) {
+                diagrams.add(new DiagramSummary(rows.getLong(1), rows.getLong(2), rows.getString(3), rows.getString(4)));
+            }
+        }
+        return diagrams;
+    }
+
     @Override
-    public void write(UseCaseModel model, Path template, Path temporary) throws IOException {
+    public void write(UmlModel model, Path template, Path temporary) throws IOException {
         requireHeader(template, INVALID_TEMPLATE);
         try (Connection source = connect(template, "ro")) {
             // Online backup includes committed WAL data and keeps reference-table row IDs.
@@ -125,6 +149,11 @@ final class SqliteRepository implements RepositoryBackend {
             long limit = table.equals("t_package") ? 1 : 0;
             if (count(connection, table) > limit) {
                 throw new CliFailure(INVALID_TEMPLATE, "Use a blank EA template. Unexpected rows in " + table + ".");
+            }
+        }
+        for (String table : CLASS_MEMBER_TABLES) {
+            if (names.contains(table) && count(connection, table) != 0) {
+                throw new CliFailure(INVALID_TEMPLATE, "Expected an empty class member table: " + table + ".");
             }
         }
     }

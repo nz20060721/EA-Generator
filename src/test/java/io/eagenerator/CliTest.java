@@ -1,6 +1,7 @@
 package io.eagenerator;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -18,13 +19,15 @@ import static org.junit.jupiter.api.Assertions.*;
 final class CliTest {
     static final Path IR = Path.of("examples/use-case-ir.json");
     static final Path LEGACY = Path.of("examples/library.json");
+    static final Path COMPONENT = Path.of("examples/component-ir.json");
+    static final Path PROJECT = Path.of("examples/library-project.json");
     @TempDir Path temp;
 
     @Test
     void capabilitiesAdvertiseCommandsAndSchema() throws IOException {
         Reply reply = call("--json", "capabilities");
         JsonNode result = reply.ok();
-        assertEquals("0.2.0", result.path("version").asText());
+        assertEquals("0.3.0", result.path("version").asText());
         assertEquals(1, result.path("irVersion").asInt());
         assertEquals("capabilities --schema", result.path("schemaCommand").asText());
         assertEquals(4, result.path("commands").size());
@@ -36,8 +39,48 @@ final class CliTest {
         assertEquals(5, result.path("exitCodes").path("OUTPUT_EXISTS").asInt());
         JsonNode schema = call("capabilities", "--schema", "--json").ok().path("schema");
         assertEquals("https://json-schema.org/draft/2020-12/schema", schema.path("$schema").asText());
-        assertEquals(2, schema.path("oneOf").size());
+        assertEquals(3, schema.path("oneOf").size());
+        assertEquals("component", result.at("/diagramKinds/2").asText());
+        assertTrue(result.path("multiDiagram").booleanValue());
+        assertTrue(schema.at("/$defs/componentElement").isObject());
         assertEquals(schema, ModelInput.JSON.readTree(call("capabilities", "--schema").out()));
+    }
+
+    @Test
+    void validatesAndRoundTripsNewInputShapes() throws IOException {
+        var component = call("validate", COMPONENT.toString(), "--json").ok().path("model");
+        assertEquals("component", component.path("kind").asText());
+        Path singleClass = temp.resolve("class.json");
+        var project = call("validate", PROJECT.toString(), "--json").ok().path("model");
+        assertEquals(3, project.path("diagrams").size());
+        ObjectNode diagram = project.at("/diagrams/1").deepCopy();
+        diagram.put("irVersion", 1);
+        diagram.put("model", "Library");
+        ModelInput.JSON.writeValue(singleClass.toFile(), diagram);
+        assertEquals(diagram, call("validate", singleClass.toString(), "--json").ok().path("model"));
+
+        Path canonical = temp.resolve("canonical-project.json");
+        ModelInput.JSON.writeValue(canonical.toFile(), project);
+        assertEquals(project, call("validate", canonical.toString(), "--json").ok().path("model"));
+    }
+
+    @ParameterizedTest
+    @CsvSource(value = {
+            "/diagrams/0/relationships/0/to|reader|/diagrams/0/relationships/0/to",
+            "/diagrams/0/relationships/1/to|desk|/diagrams/0/relationships/1",
+            "/diagrams/0/elements/1/id|desk|/diagrams/0/elements/1/id",
+            "/diagrams/1/elements/0/attributes/0/type|''|/diagrams/1/elements/0/attributes/0/type",
+            "/diagrams/1/diagram|Library services|/diagrams/1/diagram"
+    }, delimiter = '|')
+    void rejectsInvalidProjectWithNestedPointer(String inputPointer, String value, String errorPointer) throws IOException {
+        var project = ModelInput.JSON.readTree(PROJECT.toFile());
+        int split = inputPointer.lastIndexOf('/');
+        var parent = (ObjectNode) project.at(inputPointer.substring(0, split));
+        parent.put(inputPointer.substring(split + 1), value);
+        Path bad = temp.resolve("bad-project.json");
+        ModelInput.JSON.writeValue(bad.toFile(), project);
+        var error = call("validate", bad.toString(), "--json").error(3, "INVALID_MODEL");
+        assertEquals(errorPointer, error.path("path").asText());
     }
 
     @Test

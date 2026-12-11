@@ -2,15 +2,15 @@
 
 [Project home](../README.md) · [简体中文](technical.zh-CN.md)
 
-## v0.2.0 repository generation
+## v0.3.0 repository generation
 
-`ModelInput` validates both JSON shapes and converts them to `UseCaseModel`. `EaModelWriter` maps that IR into the six model tables. `EapGenerator` writes a Jet 4.0 copy using Jackcess. `SqliteRepository` takes a snapshot of a user-supplied blank SQLite project, writes in one transaction, and runs SQLite `quick_check` before publishing a standalone file. Both adapters publish the completed project to a new filename and keep the source template intact.
+`ModelInput` validates IR v1 or legacy use case JSON and normalizes the input into `UmlModel`. `EaModelWriter` writes a root model, child packages, and their diagrams through a shared interface. `EapGenerator` writes a Jet 4.0 copy using Jackcess. `SqliteRepository` takes a snapshot of a user-supplied blank SQLite project, writes in one transaction, and runs SQLite `quick_check` before publishing a standalone file. Both adapters publish the completed project to a new filename and keep the source template intact.
 
 The SQLite mapping uses the existing Jet model fields and the public EA repository structure. Sparx documents the SQLite format, publishes a blank base project, and describes how packages and diagram placements map to repository tables. [File based projects](https://sparxsystems.com/enterprise_architect_user_guide/17.2/the_model_repository/createamodeloverview.html) · [Sparx base repositories](https://sparxsystems.com/resources/repositories/) · [Package class](https://sparxsystems.com/enterprise_architect_user_guide/17.2/add-ins___scripting/package_2.html) · [Diagram package](https://sparxsystems.com/enterprise_architect_user_guide/17.1/add-ins___scripting/diagram.html)
 
-The [hand-written test fixture](../src/test/resources/synthetic-ea.sql) covers the model tables only. Automated tests check SQLite integrity, reference data, hierarchy, relationship endpoints, diagram placement references, output conflicts, and cleanup after a failed write. The fixture is designed for database tests. To generate a project for EA, supply a full blank EA template with its reference data.
+The [hand-written test fixture](../src/test/resources/synthetic-ea.sql) covers six core model tables, three class member tables, and a synthetic reference row. Automated tests check SQLite integrity, reference data, hierarchy, relationship endpoints, diagram placement references, output conflicts, and cleanup after a failed write. The fixture is designed for database tests. To generate a project for EA, supply a full blank EA template with its reference data.
 
-**Client verification.** The v0.2.0 EAP was generated from the legacy library JSON and the same local blank Jet 4.0 template used for Alpha validation. The EA 12.0.1209 automation interface opened the project, read six diagram objects and five diagram links, and verified that a changed element name and position persisted after reopening. QEA/QEAX output remains unverified in EA 16/17.
+**Client verification.** EA 12.0.1209 opened the [mixed library example](../examples/library-project.json) from a Schema 1220 blank Jet 4.0 template. The EA automation interface read two packages and three diagrams, checked component connector types, class members and association multiplicity, and confirmed that an edited component name and position persisted after reopening. The [component image](../examples/component-ea12.png) was exported from that client. QEA/QEAX output has automated database coverage and awaits EA 16/17 client verification.
 
 ## Historical Alpha scope
 
@@ -42,7 +42,7 @@ Compatible blank templates can have a different hash. For acquisition and valida
 
 ## Model tables
 
-The generator writes to six EA model tables. In the author’s comparison, their column names, field types, and AutoNumber settings matched the local EA 12 template.
+The core writer uses six EA model tables. Classes with members also write to `t_attribute`, `t_operation`, and `t_operationparams` as needed. The corresponding tables must be available in the template. In the author’s comparison, their column names, field types, and AutoNumber settings matched the local EA 12 template.
 
 | Table | Contents in the full library example |
 | --- | --- |
@@ -59,4 +59,4 @@ Jackcess readback checked the package hierarchy, Chinese names, element rectangl
 
 The [MIT License](../LICENSE) covers the project’s own source. Jackcess, SQLite JDBC, Jackson, and SLF4J follow their respective licenses. [Third-party notices](../THIRD-PARTY-NOTICES.txt)
 
-Obtain the blank EABase template yourself. The source and binary distributions provide sample JSON so you can generate an `.eap` locally using your own template. Sparx template content is subject to its rights holder’s terms. Check the applicable permissions before distributing files that contain it. [Sparx Enterprise Architect EULA](https://sparxsystems.com/products/ea/17.2/eula.html)
+Obtain the blank EABase template yourself. The source and binary distributions provide sample JSON so you can generate an EA project locally using your own template. Sparx template content is subject to its rights holder’s terms. Check the applicable permissions before distributing files that contain it. [Sparx Enterprise Architect EULA](https://sparxsystems.com/products/ea/17.2/eula.html)

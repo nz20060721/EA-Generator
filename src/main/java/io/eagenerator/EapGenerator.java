@@ -13,9 +13,15 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import static io.eagenerator.CliFailure.Code.*;
 
@@ -31,12 +37,32 @@ final class EapGenerator implements RepositoryBackend {
                 Table table = db.getTable(name);
                 counts.put(name, table == null ? null : (long) table.getRowCount());
             }
-            return new Inspection(db.getFileFormat().name(), db.getTableNames().size(), counts);
+            return new Inspection(db.getFileFormat().name(), db.getTableNames().size(), counts,
+                    inspectDiagrams(db.getTable("t_diagram")));
         }
     }
 
+    private static List<DiagramSummary> inspectDiagrams(Table table) {
+        if (table == null) return List.of();
+        var columns = table.getColumns().stream().collect(Collectors.toMap(
+                column -> column.getName().toLowerCase(Locale.ROOT), Column::getName));
+        if (!columns.keySet().containsAll(DIAGRAM_COLUMNS)) return List.of();
+
+        List<DiagramSummary> diagrams = new ArrayList<>();
+        for (Row row : table) {
+            Object id = row.get(columns.get("diagram_id"));
+            Object packageId = row.get(columns.get("package_id"));
+            diagrams.add(new DiagramSummary(id instanceof Number n ? n.longValue() : 0,
+                    packageId instanceof Number n ? n.longValue() : 0,
+                    Objects.toString(row.get(columns.get("name")), null),
+                    Objects.toString(row.get(columns.get("diagram_type")), null)));
+        }
+        diagrams.sort(Comparator.comparingLong(DiagramSummary::id));
+        return diagrams;
+    }
+
     @Override
-    public void write(UseCaseModel model, Path template, Path temporary) throws IOException {
+    public void write(UmlModel model, Path template, Path temporary) throws IOException {
         try (var input = Files.newInputStream(template)) {
             Files.copy(input, temporary, StandardCopyOption.REPLACE_EXISTING);
         }
@@ -50,6 +76,14 @@ final class EapGenerator implements RepositoryBackend {
                 Table table = db.getTable(name);
                 if (table == null || table.getRowCount() != (name.equals("t_package") ? 1 : 0)) {
                     throw new CliFailure(INVALID_TEMPLATE, "Expected a blank EA model in template table " + name + ".");
+                }
+                tables.put(name, table);
+            }
+            for (String name : CLASS_MEMBER_TABLES) {
+                Table table = db.getTable(name);
+                if (table == null) continue;
+                if (table.getRowCount() != 0) {
+                    throw new CliFailure(INVALID_TEMPLATE, "Expected an empty class member table: " + name + ".");
                 }
                 tables.put(name, table);
             }
@@ -87,6 +121,9 @@ final class EapGenerator implements RepositoryBackend {
         @Override
         public int insert(String tableName, String idColumn, Map<String, Object> fields) throws IOException {
             Table table = tables.get(tableName);
+            if (table == null) {
+                throw new CliFailure(INVALID_TEMPLATE, "EA template table is missing: " + tableName);
+            }
             if (idColumn != null) {
                 Column id = table.getColumn(idColumn);
                 if (!id.isAutoNumber()) {

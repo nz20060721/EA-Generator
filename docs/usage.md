@@ -27,7 +27,9 @@ Java and the template are sufficient to generate the file. Viewing and editing i
 
 ## JSON input
 
-For new integrations, start with [IR v1](../examples/use-case-ir.json) and the [JSON Schema](../src/main/resources/schema/ea-generator-use-case.schema.json). The table below describes the legacy format in [`examples/library.json`](../examples/library.json). Both formats produce one root model, one package, and one use case diagram. Save inputs as UTF-8.
+Save inputs as UTF-8. Start with the [multi-diagram project](../examples/library-project.json), the [single component diagram](../examples/component-ir.json), or the [single use case diagram](../examples/use-case-ir.json). See the [JSON Schema](../src/main/resources/schema/ea-generator.schema.json) and [CLI contract](agent-cli.md) for IR v1.
+
+The table below covers the legacy [`examples/library.json`](../examples/library.json), which continues to generate one use case diagram.
 
 | Field | Value |
 | --- | --- |
@@ -50,7 +52,7 @@ Actors and use cases are placed on opposite sides of the diagram in input order.
 With JDK 17 or later and Maven installed, run this in the repository root.
 
 ```sh
-mvn clean package
+mvn clean verify
 ```
 
 This builds `target/ea-generator.jar`. On Windows, `generate.cmd` looks there first and falls back to `ea-generator.jar` in the script’s directory. The binary ZIP supplies that root-level JAR.

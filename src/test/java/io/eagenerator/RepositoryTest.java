@@ -42,7 +42,7 @@ final class RepositoryTest {
         assertEquals(output.toString(), generated.path("output").asText());
         var inspection = call("inspect", output.toString(), "--json").ok();
         assertEquals("SQLite", inspection.path("storageFormat").asText());
-        assertEquals(7, inspection.path("tableCount").asInt());
+        assertEquals(10, inspection.path("tableCount").asInt());
         assertEquals(2, inspection.at("/tables/t_package").asInt());
         assertEquals(5, inspection.at("/tables/t_object").asInt());
         assertEquals(1, inspection.at("/tables/t_diagram").asInt());
@@ -191,7 +191,7 @@ final class RepositoryTest {
         assertEquals(0, generated.status(), generated.err());
         assertTrue(generated.out().startsWith("Created "));
         assertEquals(1, call("inspect", output.toString(), "--json").ok().at("/tables/t_diagram").asInt());
-        assertTrue(call("inspect", output.toString()).out().startsWith("Format: V2000 | tables: 6"));
+        assertTrue(call("inspect", output.toString()).out().startsWith("Format: V2000 | tables: 9"));
         assertEquals(1, call("inspect", template.toString(), "--json").ok().at("/tables/t_package").asInt());
         try (var db = new DatabaseBuilder(output).setReadOnly(true).open()) {
             assertEquals("Use Case", db.getTable("t_diagram").iterator().next().getString("Diagram_Type"));
@@ -208,11 +208,11 @@ final class RepositoryTest {
         }
     }
 
-    private static Connection sqlite(Path file) throws SQLException {
+    static Connection sqlite(Path file) throws SQLException {
         return DriverManager.getConnection("jdbc:sqlite:" + file.toUri().toASCIIString());
     }
 
-    private static void seedSqlite(Path file) throws SQLException, IOException {
+    static void seedSqlite(Path file) throws SQLException, IOException {
         try (var input = Objects.requireNonNull(RepositoryTest.class.getResourceAsStream("/synthetic-ea.sql"));
              var db = sqlite(file); var statement = db.createStatement()) {
             String script = new String(input.readAllBytes(), StandardCharsets.UTF_8);
@@ -222,17 +222,19 @@ final class RepositoryTest {
         }
     }
 
-    private static String scalar(Connection connection, String sql) throws SQLException {
+    static String scalar(Connection connection, String sql) throws SQLException {
         try (var statement = connection.createStatement(); var rows = statement.executeQuery(sql)) {
             assertTrue(rows.next(), sql);
             return rows.getString(1);
         }
     }
 
-    private static void seedJet(Path source, Path file) throws IOException, SQLException {
+    static void seedJet(Path source, Path file) throws IOException, SQLException {
         try (var schema = sqlite(source); var statement = schema.createStatement();
              var db = DatabaseBuilder.create(Database.FileFormat.V2000, file.toFile())) {
-            for (String table : RepositoryBackend.MODEL_TABLES) {
+            var tables = new java.util.ArrayList<>(RepositoryBackend.MODEL_TABLES);
+            tables.addAll(RepositoryBackend.CLASS_MEMBER_TABLES);
+            for (String table : tables) {
                 TableBuilder builder = new TableBuilder(table);
                 try (var columns = statement.executeQuery("PRAGMA table_info(" + table + ")")) {
                     while (columns.next()) {

@@ -4,7 +4,7 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>io.eagenerator</groupId>
   <artifactId>ea-generator</artifactId>
-  <version>0.2.0</version>
+  <version>0.3.0</version>
   <licenses>
     <license>
       <name>MIT License</name>
@@ -25,7 +25,7 @@
     <dependency>
       <groupId>com.fasterxml.jackson.core</groupId>
       <artifactId>jackson-databind</artifactId>
-      <version>2.18.3</version>
+      <version>2.21.9</version>
     </dependency>
     <dependency>
       <groupId>org.slf4j</groupId>
@@ -95,10 +95,6 @@
                   <transformer implementation="org.apache.maven.plugins.shade.resource.IncludeResourceTransformer">
                     <resource>META-INF/THIRD-PARTY-NOTICES.txt</resource>
                     <file>${project.basedir}/THIRD-PARTY-NOTICES.txt</file>
-                  </transformer>
-                  <transformer implementation="org.apache.maven.plugins.shade.resource.IncludeResourceTransformer">
-                    <resource>META-INF/FastDoubleParser-MIT.txt</resource>
-                    <file>${project.basedir}/licenses/FastDoubleParser-MIT.txt</file>
                   </transformer>
                 <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
                   <mainClass>io.eagenerator.Main</mainClass>
