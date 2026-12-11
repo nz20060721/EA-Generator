@@ -1,0 +1,507 @@
+{
+  "irVersion": 1,
+  "kind": "project",
+  "model": "Dealership Service and Repair",
+  "diagrams": [
+    {
+      "kind": "use-case",
+      "packageName": "01 Service Workflow",
+      "diagram": "Dealership Service and Repair Use Cases",
+      "elements": [
+        {
+          "id": "customer",
+          "kind": "actor",
+          "name": "Vehicle Owner"
+        },
+        {
+          "id": "advisor",
+          "kind": "actor",
+          "name": "Service Advisor"
+        },
+        {
+          "id": "technician",
+          "kind": "actor",
+          "name": "Technician"
+        },
+        {
+          "id": "book",
+          "kind": "useCase",
+          "name": "Book Service Appointment"
+        },
+        {
+          "id": "slots",
+          "kind": "useCase",
+          "name": "Check Dealer Availability"
+        },
+        {
+          "id": "approve",
+          "kind": "useCase",
+          "name": "Authorize Estimate"
+        },
+        {
+          "id": "checkIn",
+          "kind": "useCase",
+          "name": "Check In Vehicle"
+        },
+        {
+          "id": "openRo",
+          "kind": "useCase",
+          "name": "Open Repair Order"
+        },
+        {
+          "id": "prepare",
+          "kind": "useCase",
+          "name": "Prepare Repair Estimate"
+        },
+        {
+          "id": "revise",
+          "kind": "useCase",
+          "name": "Prepare Revised Estimate"
+        },
+        {
+          "id": "release",
+          "kind": "useCase",
+          "name": "Release Vehicle"
+        },
+        {
+          "id": "quality",
+          "kind": "useCase",
+          "name": "Confirm Final QC"
+        },
+        {
+          "id": "inspect",
+          "kind": "useCase",
+          "name": "Perform Multi-Point Inspection"
+        },
+        {
+          "id": "repair",
+          "kind": "useCase",
+          "name": "Perform Approved Work"
+        },
+        {
+          "id": "verifyScope",
+          "kind": "useCase",
+          "name": "Verify Approved Scope"
+        }
+      ],
+      "relationships": [
+        {
+          "type": "association",
+          "from": "customer",
+          "to": "book"
+        },
+        {
+          "type": "association",
+          "from": "customer",
+          "to": "approve"
+        },
+        {
+          "type": "association",
+          "from": "advisor",
+          "to": "checkIn"
+        },
+        {
+          "type": "association",
+          "from": "advisor",
+          "to": "prepare"
+        },
+        {
+          "type": "association",
+          "from": "advisor",
+          "to": "release"
+        },
+        {
+          "type": "association",
+          "from": "technician",
+          "to": "inspect"
+        },
+        {
+          "type": "association",
+          "from": "technician",
+          "to": "repair"
+        },
+        {
+          "type": "include",
+          "from": "book",
+          "to": "slots"
+        },
+        {
+          "type": "include",
+          "from": "checkIn",
+          "to": "openRo"
+        },
+        {
+          "type": "include",
+          "from": "release",
+          "to": "quality"
+        },
+        {
+          "type": "include",
+          "from": "repair",
+          "to": "verifyScope"
+        },
+        {
+          "type": "extend",
+          "from": "revise",
+          "to": "prepare"
+        }
+      ]
+    },
+    {
+      "kind": "class",
+      "packageName": "02 Domain Model",
+      "diagram": "Repair Order and Authorization Domain",
+      "elements": [
+        {
+          "id": "appointment",
+          "kind": "class",
+          "name": "ServiceAppointment",
+          "attributes": [
+            {
+              "name": "appointmentNo",
+              "type": "String"
+            },
+            {
+              "name": "dealerId",
+              "type": "String"
+            },
+            {
+              "name": "scheduledAt",
+              "type": "DateTime"
+            },
+            {
+              "name": "status",
+              "type": "AppointmentStatus"
+            }
+          ],
+          "operations": [
+            {
+              "name": "reschedule",
+              "type": "Boolean",
+              "parameters": [
+                {
+                  "name": "newSlot",
+                  "type": "DateTime"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "vehicle",
+          "kind": "class",
+          "name": "Vehicle",
+          "attributes": [
+            {
+              "name": "vin",
+              "type": "String"
+            },
+            {
+              "name": "model",
+              "type": "String"
+            },
+            {
+              "name": "modelYear",
+              "type": "Integer"
+            }
+          ]
+        },
+        {
+          "id": "estimate",
+          "kind": "class",
+          "name": "EstimateRevision",
+          "attributes": [
+            {
+              "name": "revisionNo",
+              "type": "Integer"
+            },
+            {
+              "name": "issuedAt",
+              "type": "DateTime"
+            },
+            {
+              "name": "totalAmount",
+              "type": "Decimal"
+            }
+          ],
+          "operations": [
+            {
+              "name": "supersede",
+              "type": "void"
+            }
+          ]
+        },
+        {
+          "id": "authorization",
+          "kind": "class",
+          "name": "CustomerAuthorization",
+          "attributes": [
+            {
+              "name": "decision",
+              "type": "ApprovalStatus"
+            },
+            {
+              "name": "recordedAt",
+              "type": "DateTime"
+            },
+            {
+              "name": "channel",
+              "type": "ApprovalChannel"
+            }
+          ]
+        },
+        {
+          "id": "order",
+          "kind": "class",
+          "name": "RepairOrder",
+          "attributes": [
+            {
+              "name": "roNumber",
+              "type": "String"
+            },
+            {
+              "name": "openedAt",
+              "type": "DateTime"
+            },
+            {
+              "name": "odometerKm",
+              "type": "Integer"
+            },
+            {
+              "name": "status",
+              "type": "RepairOrderStatus"
+            }
+          ],
+          "operations": [
+            {
+              "name": "recordOdometer",
+              "type": "void",
+              "parameters": [
+                {
+                  "name": "kilometers",
+                  "type": "Integer"
+                }
+              ]
+            },
+            {
+              "name": "close",
+              "type": "void"
+            }
+          ]
+        },
+        {
+          "id": "finding",
+          "kind": "class",
+          "name": "InspectionFinding",
+          "attributes": [
+            {
+              "name": "vehicleSystem",
+              "type": "String"
+            },
+            {
+              "name": "severity",
+              "type": "FindingSeverity"
+            },
+            {
+              "name": "description",
+              "type": "String"
+            },
+            {
+              "name": "recordedAt",
+              "type": "DateTime"
+            }
+          ]
+        },
+        {
+          "id": "line",
+          "kind": "class",
+          "name": "RepairLine",
+          "attributes": [
+            {
+              "name": "laborOpCode",
+              "type": "String"
+            },
+            {
+              "name": "estimatedHours",
+              "type": "Decimal"
+            },
+            {
+              "name": "partsCost",
+              "type": "Decimal"
+            },
+            {
+              "name": "status",
+              "type": "RepairLineStatus"
+            }
+          ],
+          "operations": [
+            {
+              "name": "markComplete",
+              "type": "void"
+            }
+          ]
+        }
+      ],
+      "relationships": [
+        {
+          "type": "association",
+          "from": "vehicle",
+          "to": "appointment",
+          "name": "bookings",
+          "sourceMultiplicity": "1",
+          "targetMultiplicity": "0..*"
+        },
+        {
+          "type": "association",
+          "from": "vehicle",
+          "to": "order",
+          "name": "repair orders",
+          "sourceMultiplicity": "1",
+          "targetMultiplicity": "0..*"
+        },
+        {
+          "type": "association",
+          "from": "appointment",
+          "to": "order",
+          "name": "opens",
+          "sourceMultiplicity": "0..1",
+          "targetMultiplicity": "0..1"
+        },
+        {
+          "type": "association",
+          "from": "order",
+          "to": "estimate",
+          "name": "revisions",
+          "sourceMultiplicity": "1",
+          "targetMultiplicity": "0..*"
+        },
+        {
+          "type": "association",
+          "from": "estimate",
+          "to": "authorization",
+          "name": "decision",
+          "sourceMultiplicity": "1",
+          "targetMultiplicity": "0..1"
+        },
+        {
+          "type": "association",
+          "from": "order",
+          "to": "line",
+          "name": "line items",
+          "sourceMultiplicity": "1",
+          "targetMultiplicity": "0..*"
+        },
+        {
+          "type": "association",
+          "from": "order",
+          "to": "finding",
+          "name": "findings",
+          "sourceMultiplicity": "1",
+          "targetMultiplicity": "0..*"
+        },
+        {
+          "type": "association",
+          "from": "finding",
+          "to": "line",
+          "name": "recommendations",
+          "sourceMultiplicity": "0..1",
+          "targetMultiplicity": "0..*"
+        }
+      ]
+    },
+    {
+      "kind": "component",
+      "packageName": "03 Integration Architecture",
+      "diagram": "Dealership Service Integration",
+      "elements": [
+        {
+          "id": "portal",
+          "kind": "component",
+          "name": "Owner Portal"
+        },
+        {
+          "id": "console",
+          "kind": "component",
+          "name": "Service Advisor Console"
+        },
+        {
+          "id": "tablet",
+          "kind": "component",
+          "name": "Technician Tablet"
+        },
+        {
+          "id": "serviceApi",
+          "kind": "interface",
+          "name": "Service Operations API"
+        },
+        {
+          "id": "platform",
+          "kind": "component",
+          "name": "Dealer Service Platform"
+        },
+        {
+          "id": "roApi",
+          "kind": "interface",
+          "name": "Repair Order API"
+        },
+        {
+          "id": "partsApi",
+          "kind": "interface",
+          "name": "Parts Availability API"
+        },
+        {
+          "id": "dms",
+          "kind": "component",
+          "name": "Dealer Management System"
+        },
+        {
+          "id": "parts",
+          "kind": "component",
+          "name": "Parts Inventory System"
+        }
+      ],
+      "relationships": [
+        {
+          "type": "dependency",
+          "from": "portal",
+          "to": "serviceApi"
+        },
+        {
+          "type": "dependency",
+          "from": "console",
+          "to": "serviceApi"
+        },
+        {
+          "type": "dependency",
+          "from": "tablet",
+          "to": "serviceApi"
+        },
+        {
+          "type": "dependency",
+          "from": "platform",
+          "to": "roApi"
+        },
+        {
+          "type": "dependency",
+          "from": "platform",
+          "to": "partsApi"
+        },
+        {
+          "type": "realization",
+          "from": "platform",
+          "to": "serviceApi"
+        },
+        {
+          "type": "realization",
+          "from": "dms",
+          "to": "roApi"
+        },
+        {
+          "type": "realization",
+          "from": "parts",
+          "to": "partsApi"
+        }
+      ]
+    }
+  ]
+}

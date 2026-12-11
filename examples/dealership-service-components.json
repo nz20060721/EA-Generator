@@ -1,0 +1,96 @@
+{
+  "irVersion": 1,
+  "model": "Dealership Service and Repair",
+  "kind": "component",
+  "packageName": "03 Integration Architecture",
+  "diagram": "Dealership Service Integration",
+  "elements": [
+    {
+      "id": "portal",
+      "kind": "component",
+      "name": "Owner Portal"
+    },
+    {
+      "id": "console",
+      "kind": "component",
+      "name": "Service Advisor Console"
+    },
+    {
+      "id": "tablet",
+      "kind": "component",
+      "name": "Technician Tablet"
+    },
+    {
+      "id": "serviceApi",
+      "kind": "interface",
+      "name": "Service Operations API"
+    },
+    {
+      "id": "platform",
+      "kind": "component",
+      "name": "Dealer Service Platform"
+    },
+    {
+      "id": "roApi",
+      "kind": "interface",
+      "name": "Repair Order API"
+    },
+    {
+      "id": "partsApi",
+      "kind": "interface",
+      "name": "Parts Availability API"
+    },
+    {
+      "id": "dms",
+      "kind": "component",
+      "name": "Dealer Management System"
+    },
+    {
+      "id": "parts",
+      "kind": "component",
+      "name": "Parts Inventory System"
+    }
+  ],
+  "relationships": [
+    {
+      "type": "dependency",
+      "from": "portal",
+      "to": "serviceApi"
+    },
+    {
+      "type": "dependency",
+      "from": "console",
+      "to": "serviceApi"
+    },
+    {
+      "type": "dependency",
+      "from": "tablet",
+      "to": "serviceApi"
+    },
+    {
+      "type": "dependency",
+      "from": "platform",
+      "to": "roApi"
+    },
+    {
+      "type": "dependency",
+      "from": "platform",
+      "to": "partsApi"
+    },
+    {
+      "type": "realization",
+      "from": "platform",
+      "to": "serviceApi"
+    },
+    {
+      "type": "realization",
+      "from": "dms",
+      "to": "roApi"
+    },
+    {
+      "type": "realization",
+      "from": "parts",
+      "to": "partsApi"
+    }
+  ]
+}

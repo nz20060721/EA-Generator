@@ -11,11 +11,11 @@ English · [简体中文](README.zh-CN.md)
 
 | Diagram | What you can model | Example input |
 | --- | --- | --- |
-| [Use case](#use-case-diagram) | Actors, use cases, associations, include and extend | [Use case IR](examples/use-case-ir.json) |
-| [Class](#class-diagram) | Classes, attributes, operations, parameters and associations with multiplicity | [Library project](examples/library-project.json) |
-| [Component](#component-diagram) | Components, interfaces, dependencies and realizations | [Component IR](examples/component-ir.json) |
+| [Use case](#use-case-diagram) | Actors, use cases, associations, include and extend | [Service and repair use cases](examples/dealership-service-use-cases.json) |
+| [Class](#class-diagram) | Classes, attributes, operations, parameters and associations with multiplicity | [Repair order domain](examples/dealership-service-class-diagram.json) |
+| [Component](#component-diagram) | Components, interfaces, dependencies and realizations | [Dealership service integration](examples/dealership-service-components.json) |
 
-Use a single diagram or put all three kinds in one [project JSON](examples/library-project.json).
+Use a single diagram or put all three kinds in one [project JSON](examples/dealership-service.json).
 
 ## Quick start
 
@@ -23,47 +23,48 @@ With JDK 17+ and Maven, run from the repository root. Replace `blank.eapx` with 
 
 ```sh
 mvn clean verify
-java -jar target/ea-generator.jar validate examples/library-project.json
-java -jar target/ea-generator.jar generate examples/library-project.json --template blank.eapx --output library.eap
-java -jar target/ea-generator.jar inspect library.eap
+java -jar target/ea-generator.jar validate examples/dealership-service.json
+java -jar target/ea-generator.jar generate examples/dealership-service.json --template blank.eapx --output dealership-service.eap
+java -jar target/ea-generator.jar inspect dealership-service.eap
 ```
 
-Open `library.eap` in EA. The [library project example](examples/library-project.json) puts the three diagrams in two packages.
+Open `dealership-service.eap` in EA. The [dealership example](examples/dealership-service.json) groups the diagrams by workflow, domain model and integration architecture.
 
 ```text
-Library
-├── Architecture
-│   ├── Library services     (component diagram)
-│   └── Library domain       (class diagram)
-└── 借阅用例                   (borrowing use cases)
-    └── 图书借阅用例图         (use case diagram)
+Dealership Service and Repair
+├── 01 Service Workflow
+│   └── Dealership Service and Repair Use Cases
+├── 02 Domain Model
+│   └── Repair Order and Authorization Domain
+└── 03 Integration Architecture
+    └── Dealership Service Integration
 ```
 
 ## Example gallery
 
-All three images below were exported from Enterprise Architect 12.0.1209.
+These diagrams come from the same dealership project. The layouts were arranged and the images exported in Enterprise Architect 12.0.1209.
 
 ### Use case diagram
 
-A reader borrows and returns books. Borrowing includes an eligibility check, and overdue handling extends returning a book. This image comes from the standalone [legacy use case example](examples/library.json).
+Vehicle owners book service and authorize estimates. Service advisors check in vehicles and prepare revised estimates when needed. Technicians inspect vehicles and verify the approved scope before repairs. [Standalone use case input](examples/dealership-service-use-cases.json)
 
-![Library use case diagram with Reader and Librarian actors, include and extend relationships](examples/library-ea12.png)
+![Dealership service use cases for the vehicle owner, service advisor and technician](examples/dealership-service-use-cases.png)
 
 ### Class diagram
 
-`Reader` has a card number and can have zero or more loans. `Loan` has a renewal operation with an integer parameter. [Library project input](examples/library-project.json)
+Appointments, repair orders and inspection findings are modeled separately. A customer authorization is tied to a specific estimate revision, and a walk-in repair order can exist without an appointment. [Standalone class input](examples/dealership-service-class-diagram.json)
 
-![Library class diagram showing Reader.cardNumber, Loan.renew, and a one-to-many association](examples/library-class-ea12.png)
+![Dealership domain classes showing repair orders, estimate revisions, authorizations and multiplicities](examples/dealership-service-class-diagram.png)
 
 ### Component diagram
 
-The borrowing desk depends on the catalog search interface, which the catalog service realizes. [Component input](examples/component-ir.json)
+The owner portal, advisor console and technician tablet use the Service Operations API. The dealer service platform integrates with the dealer management system for repair orders and the parts inventory system for availability. [Standalone component input](examples/dealership-service-components.json)
 
-![Library component diagram showing a dependency and a realization linked to Catalog search](examples/component-ea12.png)
+![Dealership component diagram showing the service platform, repair order API and parts availability API](examples/dealership-service-components.png)
 
 ## Formats and verification
 
-- **`.eap`** uses a blank Jet 4.0 `.eap` or `.eapx` template. The mixed example was opened and checked in **EA 12.0.1209**, and a component name and position survived an edit, save and reopen.
+- **`.eap`** uses a blank Jet 4.0 `.eap` or `.eapx` template. The dealership example was opened and exported in **EA 12.0.1209**.
 - **`.qea` / `.qeax`** use a blank SQLite template. Automated tests cover generation and database readback. EA 16/17 client verification is pending.
 - Supply your own authorized blank template. Generation uses Java and the template. Viewing and editing use EA.
 

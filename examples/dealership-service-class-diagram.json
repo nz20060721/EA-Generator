@@ -1,0 +1,264 @@
+{
+  "irVersion": 1,
+  "model": "Dealership Service and Repair",
+  "kind": "class",
+  "packageName": "02 Domain Model",
+  "diagram": "Repair Order and Authorization Domain",
+  "elements": [
+    {
+      "id": "appointment",
+      "kind": "class",
+      "name": "ServiceAppointment",
+      "attributes": [
+        {
+          "name": "appointmentNo",
+          "type": "String"
+        },
+        {
+          "name": "dealerId",
+          "type": "String"
+        },
+        {
+          "name": "scheduledAt",
+          "type": "DateTime"
+        },
+        {
+          "name": "status",
+          "type": "AppointmentStatus"
+        }
+      ],
+      "operations": [
+        {
+          "name": "reschedule",
+          "type": "Boolean",
+          "parameters": [
+            {
+              "name": "newSlot",
+              "type": "DateTime"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "vehicle",
+      "kind": "class",
+      "name": "Vehicle",
+      "attributes": [
+        {
+          "name": "vin",
+          "type": "String"
+        },
+        {
+          "name": "model",
+          "type": "String"
+        },
+        {
+          "name": "modelYear",
+          "type": "Integer"
+        }
+      ]
+    },
+    {
+      "id": "estimate",
+      "kind": "class",
+      "name": "EstimateRevision",
+      "attributes": [
+        {
+          "name": "revisionNo",
+          "type": "Integer"
+        },
+        {
+          "name": "issuedAt",
+          "type": "DateTime"
+        },
+        {
+          "name": "totalAmount",
+          "type": "Decimal"
+        }
+      ],
+      "operations": [
+        {
+          "name": "supersede",
+          "type": "void"
+        }
+      ]
+    },
+    {
+      "id": "authorization",
+      "kind": "class",
+      "name": "CustomerAuthorization",
+      "attributes": [
+        {
+          "name": "decision",
+          "type": "ApprovalStatus"
+        },
+        {
+          "name": "recordedAt",
+          "type": "DateTime"
+        },
+        {
+          "name": "channel",
+          "type": "ApprovalChannel"
+        }
+      ]
+    },
+    {
+      "id": "order",
+      "kind": "class",
+      "name": "RepairOrder",
+      "attributes": [
+        {
+          "name": "roNumber",
+          "type": "String"
+        },
+        {
+          "name": "openedAt",
+          "type": "DateTime"
+        },
+        {
+          "name": "odometerKm",
+          "type": "Integer"
+        },
+        {
+          "name": "status",
+          "type": "RepairOrderStatus"
+        }
+      ],
+      "operations": [
+        {
+          "name": "recordOdometer",
+          "type": "void",
+          "parameters": [
+            {
+              "name": "kilometers",
+              "type": "Integer"
+            }
+          ]
+        },
+        {
+          "name": "close",
+          "type": "void"
+        }
+      ]
+    },
+    {
+      "id": "finding",
+      "kind": "class",
+      "name": "InspectionFinding",
+      "attributes": [
+        {
+          "name": "vehicleSystem",
+          "type": "String"
+        },
+        {
+          "name": "severity",
+          "type": "FindingSeverity"
+        },
+        {
+          "name": "description",
+          "type": "String"
+        },
+        {
+          "name": "recordedAt",
+          "type": "DateTime"
+        }
+      ]
+    },
+    {
+      "id": "line",
+      "kind": "class",
+      "name": "RepairLine",
+      "attributes": [
+        {
+          "name": "laborOpCode",
+          "type": "String"
+        },
+        {
+          "name": "estimatedHours",
+          "type": "Decimal"
+        },
+        {
+          "name": "partsCost",
+          "type": "Decimal"
+        },
+        {
+          "name": "status",
+          "type": "RepairLineStatus"
+        }
+      ],
+      "operations": [
+        {
+          "name": "markComplete",
+          "type": "void"
+        }
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "type": "association",
+      "from": "vehicle",
+      "to": "appointment",
+      "name": "bookings",
+      "sourceMultiplicity": "1",
+      "targetMultiplicity": "0..*"
+    },
+    {
+      "type": "association",
+      "from": "vehicle",
+      "to": "order",
+      "name": "repair orders",
+      "sourceMultiplicity": "1",
+      "targetMultiplicity": "0..*"
+    },
+    {
+      "type": "association",
+      "from": "appointment",
+      "to": "order",
+      "name": "opens",
+      "sourceMultiplicity": "0..1",
+      "targetMultiplicity": "0..1"
+    },
+    {
+      "type": "association",
+      "from": "order",
+      "to": "estimate",
+      "name": "revisions",
+      "sourceMultiplicity": "1",
+      "targetMultiplicity": "0..*"
+    },
+    {
+      "type": "association",
+      "from": "estimate",
+      "to": "authorization",
+      "name": "decision",
+      "sourceMultiplicity": "1",
+      "targetMultiplicity": "0..1"
+    },
+    {
+      "type": "association",
+      "from": "order",
+      "to": "line",
+      "name": "line items",
+      "sourceMultiplicity": "1",
+      "targetMultiplicity": "0..*"
+    },
+    {
+      "type": "association",
+      "from": "order",
+      "to": "finding",
+      "name": "findings",
+      "sourceMultiplicity": "1",
+      "targetMultiplicity": "0..*"
+    },
+    {
+      "type": "association",
+      "from": "finding",
+      "to": "line",
+      "name": "recommendations",
+      "sourceMultiplicity": "0..1",
+      "targetMultiplicity": "0..*"
+    }
+  ]
+}

@@ -1,0 +1,146 @@
+{
+  "irVersion": 1,
+  "model": "Dealership Service and Repair",
+  "kind": "use-case",
+  "packageName": "01 Service Workflow",
+  "diagram": "Dealership Service and Repair Use Cases",
+  "elements": [
+    {
+      "id": "customer",
+      "kind": "actor",
+      "name": "Vehicle Owner"
+    },
+    {
+      "id": "advisor",
+      "kind": "actor",
+      "name": "Service Advisor"
+    },
+    {
+      "id": "technician",
+      "kind": "actor",
+      "name": "Technician"
+    },
+    {
+      "id": "book",
+      "kind": "useCase",
+      "name": "Book Service Appointment"
+    },
+    {
+      "id": "slots",
+      "kind": "useCase",
+      "name": "Check Dealer Availability"
+    },
+    {
+      "id": "approve",
+      "kind": "useCase",
+      "name": "Authorize Estimate"
+    },
+    {
+      "id": "checkIn",
+      "kind": "useCase",
+      "name": "Check In Vehicle"
+    },
+    {
+      "id": "openRo",
+      "kind": "useCase",
+      "name": "Open Repair Order"
+    },
+    {
+      "id": "prepare",
+      "kind": "useCase",
+      "name": "Prepare Repair Estimate"
+    },
+    {
+      "id": "revise",
+      "kind": "useCase",
+      "name": "Prepare Revised Estimate"
+    },
+    {
+      "id": "release",
+      "kind": "useCase",
+      "name": "Release Vehicle"
+    },
+    {
+      "id": "quality",
+      "kind": "useCase",
+      "name": "Confirm Final QC"
+    },
+    {
+      "id": "inspect",
+      "kind": "useCase",
+      "name": "Perform Multi-Point Inspection"
+    },
+    {
+      "id": "repair",
+      "kind": "useCase",
+      "name": "Perform Approved Work"
+    },
+    {
+      "id": "verifyScope",
+      "kind": "useCase",
+      "name": "Verify Approved Scope"
+    }
+  ],
+  "relationships": [
+    {
+      "type": "association",
+      "from": "customer",
+      "to": "book"
+    },
+    {
+      "type": "association",
+      "from": "customer",
+      "to": "approve"
+    },
+    {
+      "type": "association",
+      "from": "advisor",
+      "to": "checkIn"
+    },
+    {
+      "type": "association",
+      "from": "advisor",
+      "to": "prepare"
+    },
+    {
+      "type": "association",
+      "from": "advisor",
+      "to": "release"
+    },
+    {
+      "type": "association",
+      "from": "technician",
+      "to": "inspect"
+    },
+    {
+      "type": "association",
+      "from": "technician",
+      "to": "repair"
+    },
+    {
+      "type": "include",
+      "from": "book",
+      "to": "slots"
+    },
+    {
+      "type": "include",
+      "from": "checkIn",
+      "to": "openRo"
+    },
+    {
+      "type": "include",
+      "from": "release",
+      "to": "quality"
+    },
+    {
+      "type": "include",
+      "from": "repair",
+      "to": "verifyScope"
+    },
+    {
+      "type": "extend",
+      "from": "revise",
+      "to": "prepare"
+    }
+  ]
+}

@@ -11,11 +11,11 @@
 
 | 图类型 | 可表达内容 | 示例输入 |
 | --- | --- | --- |
-| [用例图](#用例图) | 参与者、用例、关联、包含、扩展 | [用例图 IR](examples/use-case-ir.json) |
-| [类图](#类图) | 类、属性、操作、参数和带多重度的关联 | [图书馆工程](examples/library-project.json) |
-| [组件图](#组件图) | 组件、接口、依赖和实现关系 | [组件图 IR](examples/component-ir.json) |
+| [用例图](#用例图) | 参与者、用例、关联、包含、扩展 | [预约与维修用例](examples/dealership-service-use-cases.json) |
+| [类图](#类图) | 类、属性、操作、参数和带多重度的关联 | [维修工单领域模型](examples/dealership-service-class-diagram.json) |
+| [组件图](#组件图) | 组件、接口、依赖和实现关系 | [经销商系统集成](examples/dealership-service-components.json) |
 
-可生成单张图，也可用一份 [工程 JSON](examples/library-project.json) 把三种图放进同一个 EA 工程。
+可生成单张图，也可用一份 [工程 JSON](examples/dealership-service.json) 把三种图放进同一个 EA 工程。
 
 ## 快速开始
 
@@ -23,47 +23,48 @@
 
 ```sh
 mvn clean verify
-java -jar target/ea-generator.jar validate examples/library-project.json
-java -jar target/ea-generator.jar generate examples/library-project.json --template blank.eapx --output library.eap
-java -jar target/ea-generator.jar inspect library.eap
+java -jar target/ea-generator.jar validate examples/dealership-service.json
+java -jar target/ea-generator.jar generate examples/dealership-service.json --template blank.eapx --output dealership-service.eap
+java -jar target/ea-generator.jar inspect dealership-service.eap
 ```
 
-在 EA 中打开 `library.eap`。[图书馆工程示例](examples/library-project.json)将三张图组织在两个包下。
+在 EA 中打开 `dealership-service.eap`。[汽车售后工程示例](examples/dealership-service.json)把三张图分别放在业务流程、领域模型和系统集成三个包下。
 
 ```text
-Library
-├── Architecture
-│   ├── Library services     （组件图）
-│   └── Library domain       （类图）
-└── 借阅用例
-    └── 图书借阅用例图          （用例图）
+Dealership Service and Repair
+├── 01 Service Workflow
+│   └── Dealership Service and Repair Use Cases
+├── 02 Domain Model
+│   └── Repair Order and Authorization Domain
+└── 03 Integration Architecture
+    └── Dealership Service Integration
 ```
 
 ## 示例图集
 
-下方三张示例图均由 Enterprise Architect 12.0.1209 实际导出。
+三张英文图均来自同一个汽车售后工程，已在 Enterprise Architect 12.0.1209 中整理布局并导出。
 
 ### 用例图
 
-读者可以借书和还书。借阅包含资格校验，逾期处理是还书用例的扩展。此图展示独立的[旧版用例图示例](examples/library.json)。
+车主预约保养并授权报价，服务顾问负责接车和更新报价，技师进行多点检查并在维修前核对授权范围。[独立用例图输入](examples/dealership-service-use-cases.json)
 
-![图书借阅用例图，含读者、图书管理员及包含和扩展关系](examples/library-ea12.png)
+![汽车售后用例图，包含车主、服务顾问和技师](examples/dealership-service-use-cases.png)
 
 ### 类图
 
-`Reader` 有借阅卡号，可关联零到多条借阅记录。`Loan` 的续借操作接收一个整数参数。[图书馆工程输入](examples/library-project.json)
+预约、维修工单和检查发现分别建模。客户授权关联到具体报价版本，未提前预约的车辆也能建立维修工单。[独立类图输入](examples/dealership-service-class-diagram.json)
 
-![图书馆类图，展示卡号属性、续借操作以及一对多关联](examples/library-class-ea12.png)
+![汽车售后类图，展示维修工单、报价版本、客户授权与多重度](examples/dealership-service-class-diagram.png)
 
 ### 组件图
 
-借阅服务台依赖目录查询接口，目录服务实现这个接口。[组件图输入](examples/component-ir.json)
+车主门户、服务顾问工作台和技师平板通过同一个售后业务接口访问平台。平台对接经销商管理系统的维修工单接口和配件库存系统的可用量接口。[独立组件图输入](examples/dealership-service-components.json)
 
-![图书馆组件图，展示两个组件与目录查询接口之间的依赖和实现关系](examples/component-ea12.png)
+![汽车售后组件图，展示售后服务平台、维修工单接口和配件可用量接口](examples/dealership-service-components.png)
 
 ## 格式与验证
 
-- **`.eap`** 使用空白 Jet 4.0 `.eap` 或 `.eapx` 模板。混合示例已在 **EA 12.0.1209** 中打开并检查。组件名称和位置经修改、保存、重新打开后仍然保留。
+- **`.eap`** 使用空白 Jet 4.0 `.eap` 或 `.eapx` 模板。汽车售后示例已在 **EA 12.0.1209** 中打开并导出。
 - **`.qea` / `.qeax`** 使用空白 SQLite 模板。自动化测试覆盖生成和数据库回读，EA 16/17 客户端待验证。
 - 请自行准备有权使用的空白模板。生成只需要 Java 和模板，查看与编辑使用 EA。
 
