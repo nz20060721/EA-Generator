@@ -502,6 +502,394 @@
           "to": "partsApi"
         }
       ]
+    },
+    {
+      "kind": "sequence",
+      "packageName": "01 Service Workflow",
+      "diagram": "Book a Service Appointment",
+      "elements": [
+        {
+          "id": "owner",
+          "kind": "actor",
+          "name": "Vehicle Owner"
+        },
+        {
+          "id": "portal",
+          "kind": "lifeline",
+          "name": "Owner Portal"
+        },
+        {
+          "id": "platform",
+          "kind": "lifeline",
+          "name": "Dealer Service Platform"
+        },
+        {
+          "id": "dms",
+          "kind": "lifeline",
+          "name": "Dealer Management System"
+        }
+      ],
+      "relationships": [
+        {
+          "type": "message",
+          "from": "owner",
+          "to": "portal",
+          "name": "requestAppointment"
+        },
+        {
+          "type": "message",
+          "from": "portal",
+          "to": "platform",
+          "name": "bookService"
+        },
+        {
+          "type": "message",
+          "from": "platform",
+          "to": "dms",
+          "name": "reserveWorkshopSlot"
+        },
+        {
+          "type": "reply",
+          "from": "dms",
+          "to": "platform",
+          "name": "slotReserved"
+        },
+        {
+          "type": "asyncMessage",
+          "from": "platform",
+          "to": "dms",
+          "name": "recordAppointment"
+        },
+        {
+          "type": "reply",
+          "from": "platform",
+          "to": "portal",
+          "name": "bookingConfirmed"
+        },
+        {
+          "type": "reply",
+          "from": "portal",
+          "to": "owner",
+          "name": "appointmentConfirmed"
+        }
+      ]
+    },
+    {
+      "kind": "activity",
+      "packageName": "01 Service Workflow",
+      "diagram": "Authorize and Complete a Repair",
+      "elements": [
+        {
+          "id": "advisor",
+          "kind": "partition",
+          "name": "Service Advisor"
+        },
+        {
+          "id": "technician",
+          "kind": "partition",
+          "name": "Technician"
+        },
+        {
+          "id": "start",
+          "kind": "initial",
+          "name": "Start",
+          "lane": "advisor"
+        },
+        {
+          "id": "checkIn",
+          "kind": "action",
+          "name": "Check in vehicle",
+          "lane": "advisor"
+        },
+        {
+          "id": "inspect",
+          "kind": "action",
+          "name": "Inspect vehicle",
+          "lane": "technician"
+        },
+        {
+          "id": "quote",
+          "kind": "action",
+          "name": "Send repair estimate",
+          "lane": "advisor"
+        },
+        {
+          "id": "approved",
+          "kind": "decision",
+          "name": "Owner approves?",
+          "lane": "advisor"
+        },
+        {
+          "id": "repair",
+          "kind": "action",
+          "name": "Perform approved work",
+          "lane": "technician"
+        },
+        {
+          "id": "qc",
+          "kind": "action",
+          "name": "Confirm final QC",
+          "lane": "technician"
+        },
+        {
+          "id": "release",
+          "kind": "action",
+          "name": "Release vehicle",
+          "lane": "advisor"
+        },
+        {
+          "id": "declined",
+          "kind": "action",
+          "name": "Close without repair",
+          "lane": "advisor"
+        },
+        {
+          "id": "merge",
+          "kind": "merge",
+          "name": "Finish service visit",
+          "lane": "advisor"
+        },
+        {
+          "id": "end",
+          "kind": "final",
+          "name": "End",
+          "lane": "advisor"
+        }
+      ],
+      "relationships": [
+        {
+          "type": "controlFlow",
+          "from": "start",
+          "to": "checkIn"
+        },
+        {
+          "type": "controlFlow",
+          "from": "checkIn",
+          "to": "inspect"
+        },
+        {
+          "type": "controlFlow",
+          "from": "inspect",
+          "to": "quote"
+        },
+        {
+          "type": "controlFlow",
+          "from": "quote",
+          "to": "approved"
+        },
+        {
+          "type": "controlFlow",
+          "from": "approved",
+          "to": "repair",
+          "guard": "approved"
+        },
+        {
+          "type": "controlFlow",
+          "from": "approved",
+          "to": "declined",
+          "guard": "declined"
+        },
+        {
+          "type": "controlFlow",
+          "from": "repair",
+          "to": "qc"
+        },
+        {
+          "type": "controlFlow",
+          "from": "qc",
+          "to": "release"
+        },
+        {
+          "type": "controlFlow",
+          "from": "release",
+          "to": "merge"
+        },
+        {
+          "type": "controlFlow",
+          "from": "declined",
+          "to": "merge"
+        },
+        {
+          "type": "controlFlow",
+          "from": "merge",
+          "to": "end"
+        }
+      ]
+    },
+    {
+      "kind": "state-machine",
+      "packageName": "02 Domain Model",
+      "diagram": "Repair Order Lifecycle",
+      "elements": [
+        {
+          "id": "start",
+          "kind": "initial",
+          "name": "Start"
+        },
+        {
+          "id": "open",
+          "kind": "state",
+          "name": "Opened"
+        },
+        {
+          "id": "pending",
+          "kind": "state",
+          "name": "Awaiting Authorization"
+        },
+        {
+          "id": "repair",
+          "kind": "state",
+          "name": "In Repair"
+        },
+        {
+          "id": "qc",
+          "kind": "state",
+          "name": "Quality Check"
+        },
+        {
+          "id": "closed",
+          "kind": "state",
+          "name": "Closed"
+        },
+        {
+          "id": "cancelled",
+          "kind": "state",
+          "name": "Cancelled"
+        },
+        {
+          "id": "end",
+          "kind": "final",
+          "name": "End"
+        }
+      ],
+      "relationships": [
+        {
+          "type": "transition",
+          "from": "start",
+          "to": "open"
+        },
+        {
+          "type": "transition",
+          "from": "open",
+          "to": "pending",
+          "event": "issueEstimate"
+        },
+        {
+          "type": "transition",
+          "from": "pending",
+          "to": "repair",
+          "event": "recordDecision",
+          "guard": "approved",
+          "effect": "authorize work"
+        },
+        {
+          "type": "transition",
+          "from": "pending",
+          "to": "cancelled",
+          "event": "recordDecision",
+          "guard": "declined"
+        },
+        {
+          "type": "transition",
+          "from": "repair",
+          "to": "qc",
+          "event": "completeWork"
+        },
+        {
+          "type": "transition",
+          "from": "qc",
+          "to": "repair",
+          "event": "inspect",
+          "guard": "failed",
+          "effect": "request rework"
+        },
+        {
+          "type": "transition",
+          "from": "qc",
+          "to": "closed",
+          "event": "inspect",
+          "guard": "passed",
+          "effect": "release vehicle"
+        },
+        {
+          "type": "transition",
+          "from": "closed",
+          "to": "end"
+        },
+        {
+          "type": "transition",
+          "from": "cancelled",
+          "to": "end"
+        }
+      ]
+    },
+    {
+      "kind": "deployment",
+      "packageName": "03 Integration Architecture",
+      "diagram": "Dealership Runtime Deployment",
+      "elements": [
+        {
+          "id": "portalDevice",
+          "kind": "device",
+          "name": "Owner Workstation"
+        },
+        {
+          "id": "advisorDevice",
+          "kind": "device",
+          "name": "Service Desk Terminal"
+        },
+        {
+          "id": "runtime",
+          "kind": "executionEnvironment",
+          "name": "Dealer Service JVM"
+        },
+        {
+          "id": "dms",
+          "kind": "node",
+          "name": "Dealer Management Server"
+        },
+        {
+          "id": "parts",
+          "kind": "node",
+          "name": "Parts Inventory Server"
+        },
+        {
+          "id": "artifact",
+          "kind": "artifact",
+          "name": "dealer-service.jar"
+        }
+      ],
+      "relationships": [
+        {
+          "type": "communicationPath",
+          "from": "portalDevice",
+          "to": "runtime",
+          "name": "HTTPS · Owner Portal"
+        },
+        {
+          "type": "communicationPath",
+          "from": "advisorDevice",
+          "to": "runtime",
+          "name": "HTTPS · Advisor Console"
+        },
+        {
+          "type": "communicationPath",
+          "from": "runtime",
+          "to": "dms",
+          "name": "HTTPS · Repair Order API"
+        },
+        {
+          "type": "communicationPath",
+          "from": "runtime",
+          "to": "parts",
+          "name": "HTTPS · Parts Availability API"
+        },
+        {
+          "type": "deploy",
+          "from": "artifact",
+          "to": "runtime"
+        }
+      ]
     }
   ]
 }
