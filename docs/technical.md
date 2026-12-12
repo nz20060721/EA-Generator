@@ -2,6 +2,15 @@
 
 [Project home](../README.md) · [简体中文](technical.zh-CN.md)
 
+## v0.4.0 verification
+
+EA 12.0.1209 opened the Jet 4 [order fulfilment example](../examples/order-fulfilment.json). The public automation interface opened its Sequence, Activity, Statechart, and Deployment diagrams, read 3, 10, 4, and 4 placements respectively, and confirmed all four saved diagram names after closing and reopening the project. Earlier EA 12 screenshots are available in the README gallery.
+
+Synthetic regressions cover all seven diagram kinds in each of EAP, QEA and QEAX, reverse reading, stable-ID diff, XMI round-trip, the MCP stdio protocol, and transaction conflicts. The SQLite tests include a live WAL, an unrecognized binary column, complete backup verification, and a database-rejected edit that rolls back the entire patch. EA 16/17 client checks for QEA/QEAX remain pending.
+
+Sequence connectors use native message coordinates and sequence order. Activity partitions use native partition elements with local placement and parent references. State-machine guards and actions use transition fields. The mappings follow the [EA Diagram class](https://sparxsystems.com/enterprise_architect_user_guide/17.2/add-ins___scripting/diagram2.html), [EA Connector class](https://sparxsystems.com/enterprise_architect_user_guide/17.2/add-ins___scripting/connector2_2.html), and [EA Activity Partition](https://sparxsystems.com/enterprise_architect_user_guide/17.2/modeling_languages/activitypartition.html). The supported XMI profile follows the [OMG XMI 2.5.1](https://www.omg.org/spec/XMI/2.5.1/) and [UML 2.5.1](https://www.omg.org/spec/UML/2.5.1/) namespaces.
+
+
 ## v0.3.0 repository generation
 
 `ModelInput` validates IR v1 or legacy use case JSON and normalizes the input into `UmlModel`. `EaModelWriter` writes a root model, child packages, and their diagrams through a shared interface. `EapGenerator` writes a Jet 4.0 copy using Jackcess. `SqliteRepository` takes a snapshot of a user-supplied blank SQLite project, writes in one transaction, and runs SQLite `quick_check` before publishing a standalone file. Both adapters publish the completed project to a new filename and keep the source template intact.

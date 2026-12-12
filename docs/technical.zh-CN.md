@@ -2,6 +2,15 @@
 
 [项目首页](../README.zh-CN.md) · [English](technical.md)
 
+## v0.4.0 验证
+
+EA 12.0.1209 打开了 [订单履约示例](../examples/order-fulfilment.json) 的 Jet 4 工程。通过公开自动化接口打开时序图、活动图、状态机图和部署图，分别读到 3、10、4 和 4 个图元位置。修改四张图的名称、保存并重开后，名称、类型和图元数量保持一致。README 中还保留了先前通过 EA 12 导出的示例图。
+
+合成回归覆盖 EAP、QEA、QEAX 的七种图、反向读取、按稳定 ID 比较、XMI 往返、MCP 标准输入输出和更新冲突。SQLite 测试核对 WAL、未知二进制列、更新前完整备份，以及数据库拒绝单项修改后整笔事务回滚。EA 16/17 的 QEA/QEAX 客户端验证仍待完成。
+
+详细的 IR、快照、XMI 范围见[模型格式](model-format.md)，更新与回滚见 [CLI 文档](agent-cli.md#transactional-update)。
+
+
 ## v0.3.0 工程生成
 
 `ModelInput` 校验 IR v1 或旧版用例图 JSON，并转成统一的 `UmlModel`。两个后端共用 `EaModelWriter` 写入模型根、子包和图表。Jet 后端通过 Jackcess 写入模板副本。SQLite 后端对用户提供的空白模板创建快照，在事务中写入，并通过 `quick_check` 后输出单文件工程。两个后端均在写入完成后发布到新路径，保留源模板。

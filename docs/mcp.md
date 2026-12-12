@@ -1,0 +1,25 @@
+# MCP server
+
+Start the server with the shaded Java 17 JAR. It uses UTF-8 JSON-RPC over standard input and output. The workspace bounds all tool paths. Put the files to work with in that directory, then grant access through your MCP client.
+
+```toml
+[mcp_servers.ea_generator]
+command = "java"
+args = ["-jar", "/path/to/ea-generator.jar", "mcp", "--workspace", "/path/to/ea-workspace"]
+```
+
+Use absolute paths for the JAR and workspace in the client configuration. Tool arguments can use workspace-relative paths. Prepare a dedicated workspace with the projects, inputs, and templates intended for the agent.
+
+| Tools | Arguments |
+| --- | --- |
+| `ea_capabilities` | Empty object |
+| `ea_validate` | `model` |
+| `ea_generate` | `model`, `template`, `output` |
+| `ea_inspect`, `ea_export` | `project` |
+| `ea_diff` | `before`, `after` |
+| `ea_update` | `project`, `patch`; optional `backup` switches preview to apply |
+| `ea_rollback` | `project`, `receipt`, `backup` |
+| `ea_xmi_import` | `xmi` |
+| `ea_xmi_export` | `model`, `output` |
+
+Responses contain the JSON CLI envelope in a text content item. Paths that leave the workspace through traversal or symlinks are rejected. Use update tools with the same backup and revision rules as the [CLI](agent-cli.md#transactional-update).

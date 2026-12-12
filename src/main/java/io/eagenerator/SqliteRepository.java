@@ -47,6 +47,54 @@ final class SqliteRepository implements RepositoryBackend {
         }
     }
 
+    @Override
+    public ProjectSnapshot snapshot(Path file) throws IOException {
+        requireHeader(file, INVALID_PROJECT);
+        try (Connection connection = connect(file, "ro")) {
+            connection.setAutoCommit(false);
+            var result = snapshot(connection);
+            connection.commit();
+            return result;
+        } catch (SQLException e) {
+            throw new CliFailure(INVALID_PROJECT, "Unable to export SQLite project: " + e.getMessage());
+        }
+    }
+
+    static ProjectSnapshot snapshot(Connection connection) throws SQLException {
+        var names = new ArrayList<String>();
+        try (var statement = connection.createStatement();
+             var rows = statement.executeQuery("SELECT name FROM sqlite_schema WHERE type = 'table' ORDER BY name")) {
+            while (rows.next()) {
+                String name = rows.getString(1);
+                if (!name.startsWith("sqlite_")) names.add(name);
+            }
+        }
+        Map<String, ProjectSnapshot.Table> tables = new LinkedHashMap<>();
+        for (String name : names) {
+            var columns = new ArrayList<ProjectSnapshot.Column>();
+            var entries = new ArrayList<com.fasterxml.jackson.databind.JsonNode>();
+            try (var statement = connection.createStatement();
+                 var rows = statement.executeQuery("SELECT * FROM main." + quoted(name))) {
+                var metadata = rows.getMetaData();
+                for (int i = 1; i <= metadata.getColumnCount(); i++) {
+                    columns.add(new ProjectSnapshot.Column(ProjectSnapshot.lower(metadata.getColumnName(i)),
+                            metadata.getColumnTypeName(i)));
+                }
+                while (rows.next()) {
+                    var row = ModelInput.JSON.createObjectNode();
+                    for (int i = 0; i < columns.size(); i++) {
+                        row.set(columns.get(i).name(), ProjectSnapshot.scalar(rows.getObject(i + 1)));
+                    }
+                    entries.add(row);
+                }
+            }
+            tables.put(ProjectSnapshot.lower(name), new ProjectSnapshot.Table(columns, entries));
+        }
+        if (!tables.keySet().containsAll(MODEL_TABLES)) {
+            throw new CliFailure(INVALID_PROJECT, "EA model tables are missing.");
+        }
+        return new ProjectSnapshot("sqlite", tables);
+    }
     private static List<DiagramSummary> inspectDiagrams(Connection connection) throws SQLException {
         Set<String> columns = new HashSet<>();
         try (var statement = connection.createStatement();
@@ -98,7 +146,7 @@ final class SqliteRepository implements RepositoryBackend {
         }
     }
 
-    private static void requireHeader(Path file, CliFailure.Code code) throws IOException {
+    static void requireHeader(Path file, CliFailure.Code code) throws IOException {
         try (var input = Files.newInputStream(file)) {
             if (!Arrays.equals(HEADER, input.readNBytes(HEADER.length))) {
                 throw new CliFailure(code, "The file does not have a SQLite database header: " + file);
@@ -106,9 +154,20 @@ final class SqliteRepository implements RepositoryBackend {
         }
     }
 
-    private static Connection connect(Path file, String mode) throws SQLException {
-        return DriverManager.getConnection("jdbc:sqlite:" + file.toAbsolutePath().normalize().toUri().toASCIIString()
-                + "?mode=" + mode);
+    static Connection connect(Path file, String mode) throws SQLException {
+        Connection connection = DriverManager.getConnection("jdbc:sqlite:"
+                + file.toAbsolutePath().normalize().toUri().toASCIIString() + "?mode=" + mode);
+        try (var statement = connection.createStatement()) {
+            statement.execute("PRAGMA trusted_schema=OFF");
+            return connection;
+        } catch (SQLException e) {
+            try {
+                connection.close();
+            } catch (SQLException closeFailure) {
+                e.addSuppressed(closeFailure);
+            }
+            throw e;
+        }
     }
 
     private static void useSingleFileJournal(Connection connection) throws SQLException {
@@ -219,6 +278,6 @@ final class SqliteRepository implements RepositoryBackend {
 
     // All identifiers are internal constants. Model strings are always bound as parameters.
     private static String quoted(String identifier) {
-        return "\"" + identifier + "\"";
+        return "\"" + identifier.replace("\"", "\"\"") + "\"";
     }
 }

@@ -25,11 +25,31 @@ public final class Main {
             java -jar ea-generator.jar generate MODEL.json --template BASE --output PROJECT [--format eap|qea|qeax] [--json]
             java -jar ea-generator.jar generate MODEL.json BASE PROJECT [--json]
             java -jar ea-generator.jar inspect PROJECT.eap[x]|PROJECT.qea[x] [--json]
+            java -jar ea-generator.jar export PROJECT [--ir] [--json]
+            java -jar ea-generator.jar diff BEFORE AFTER [--json]
+            java -jar ea-generator.jar update PROJECT PATCH.json (--dry-run | --backup BACKUP) [--json]
+            java -jar ea-generator.jar rollback PROJECT RECEIPT.json --backup BACKUP [--json]
+            java -jar ea-generator.jar xmi-export MODEL.json|PROJECT OUTPUT.xmi [--json]
+            java -jar ea-generator.jar xmi-import INPUT.xmi [--json]
+            java -jar ea-generator.jar mcp --workspace DIRECTORY
             """.stripTrailing();
 
     private record Outcome(Object data, String text) {}
 
     public static void main(String[] args) {
+        if (args.length > 0 && "mcp".equals(args[0])) {
+            if (args.length != 3 || !"--workspace".equals(args[1])) {
+                System.err.println("Usage: mcp --workspace DIRECTORY");
+                System.exit(2);
+            }
+            try {
+                McpServer.serve(Path.of(args[2]), System.in, System.out);
+            } catch (IOException | IllegalArgumentException e) {
+                System.err.println(e.getMessage());
+                System.exit(1);
+            }
+            return;
+        }
         int status = run(args, new PrintStream(System.out, true, StandardCharsets.UTF_8),
                 new PrintStream(System.err, true, StandardCharsets.UTF_8));
         if (status != 0) System.exit(status);
@@ -46,6 +66,18 @@ public final class Main {
                 case "validate" -> validate(singlePath(words, command));
                 case "generate" -> generate(words);
                 case "inspect" -> inspect(singlePath(words, command));
+                case "export" -> exportProject(words);
+                case "diff" -> {
+                    paths(words, command, 2);
+                    yield structured(ModelDiff.compare(Path.of(words.get(0)), Path.of(words.get(1))));
+                }
+                case "update", "rollback" -> updateProject(words, command.equals("rollback"));
+                case "xmi-export" -> {
+                    paths(words, command, 2);
+                    yield structured(Map.of("output", UmlXmi.write(xmiSource(Path.of(words.get(0))),
+                            Path.of(words.get(1))).toString()));
+                }
+                case "xmi-import" -> structured(UmlXmi.read(singlePath(words, command)).canonical());
                 case "--help", "-h" -> {
                     if (!words.isEmpty()) throw usage("Help takes no arguments.");
                     yield new Outcome(Map.of("usage", USAGE_TEXT), USAGE_TEXT);
@@ -130,6 +162,41 @@ public final class Main {
                 "tables", inspection.tables(), "diagrams", inspection.diagrams()), display.toString());
     }
 
+    private static UmlModel xmiSource(Path path) throws IOException {
+        return path.getFileName().toString().toLowerCase(java.util.Locale.ROOT).endsWith(".json")
+                ? ModelInput.read(path).model() : RepositoryModel.project(ProjectSnapshot.read(path));
+    }
+
+    private static Outcome exportProject(List<String> words) throws IOException {
+        boolean ir = words.remove("--ir");
+        var snapshot = ProjectSnapshot.read(singlePath(words, "export"));
+        if (ir) return structured(RepositoryModel.project(snapshot).canonical());
+        return structured(Map.of("revision", snapshot.revision(), "snapshot", snapshot));
+    }
+
+    private static Outcome updateProject(List<String> words, boolean rollback) throws IOException {
+        String command = rollback ? "rollback" : "update";
+        boolean dryRun = !rollback && words.size() == 3 && "--dry-run".equals(words.get(2));
+        boolean apply = words.size() == 4 && "--backup".equals(words.get(2));
+        if (!dryRun && !apply) throw usage(command + " requires PROJECT PATCH and "
+                + (rollback ? "--backup BACKUP." : "either --dry-run or --backup BACKUP."));
+        paths(words.subList(0, 2), command, 2);
+        Path file = Path.of(words.get(0));
+        Path patch = Path.of(words.get(1));
+        Path backup = apply ? Path.of(words.get(3)) : null;
+        return structured(ProjectUpdate.run(file, ProjectUpdate.readPatch(patch, rollback), backup, dryRun));
+    }
+
+    private static void paths(List<String> words, String command, int count) {
+        if (words.size() != count || words.stream().anyMatch(word -> word.startsWith("--"))) {
+            throw usage(command + " requires " + count + " file paths.");
+        }
+    }
+
+    private static Outcome structured(Object value) throws JsonProcessingException {
+        return new Outcome(value, ModelInput.JSON.writerWithDefaultPrettyPrinter().writeValueAsString(value));
+    }
+
     private static Outcome capabilities(List<String> words) throws IOException {
         if (words.equals(List.of("--schema"))) {
             try (var input = Main.class.getResourceAsStream(ModelInput.SCHEMA)) {
@@ -148,13 +215,14 @@ public final class Main {
         Map<String, Integer> errorCodes = new LinkedHashMap<>();
         for (CliFailure.Code code : CliFailure.Code.values()) errorCodes.put(code.name(), code.exit);
         String version = Main.class.getPackage().getImplementationVersion();
-        if (version == null) version = "0.3.0";
+        if (version == null) version = "0.4.0";
         return new Outcome(Map.of("version", version, "irVersion", UmlModel.VERSION, "json", true,
-                "commands", List.of("generate", "validate", "inspect", "capabilities"),
+                "commands", List.of("generate", "validate", "inspect", "capabilities", "export", "diff", "update", "rollback",
+                        "xmi-import", "xmi-export", "mcp"),
                 "formats", formats, "exitCodes", errorCodes, "schemaCommand", "capabilities --schema",
                 "diagramKinds", Arrays.stream(UmlModel.DiagramKind.values()).map(kind -> kind.id).toList(),
                 "multiDiagram", true),
-                "EA Generator " + version + " | IR 1 | Use case, class, and component diagrams | Multi-diagram projects"
+                "EA Generator " + version + " | IR 1 | Seven UML diagram kinds | Multi-diagram projects"
                         + System.lineSeparator() + USAGE_TEXT);
     }
 

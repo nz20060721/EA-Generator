@@ -1,0 +1,193 @@
+package io.eagenerator;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+
+import java.io.BufferedReader;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.OutputStream;
+import java.io.PrintStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import static io.eagenerator.ModelInput.JSON;
+
+final class McpServer {
+    private static final String PROTOCOL = "2025-06-18";
+    private static final Set<String> PROTOCOLS = Set.of("2024-11-05", "2025-03-26", PROTOCOL, "2025-11-25");
+
+    private enum Mode { INPUT, OUTPUT, OPTIONAL_OUTPUT }
+
+    private record Argument(String name, Mode mode) {}
+
+    private record Tool(String command, String description, List<Argument> arguments) {
+        String name() { return "ea_" + command.replace('-', '_'); }
+
+        ObjectNode schema() {
+            var schema = JSON.createObjectNode().put("type", "object").put("additionalProperties", false);
+            var properties = schema.putObject("properties");
+            var required = schema.putArray("required");
+            for (Argument argument : arguments) {
+                properties.putObject(argument.name()).put("type", "string")
+                        .put("description", "A " + argument.name() + " path inside the configured workspace.");
+                if (argument.mode() != Mode.OPTIONAL_OUTPUT) required.add(argument.name());
+            }
+            return schema;
+        }
+    }
+
+    private static Argument in(String name) { return new Argument(name, Mode.INPUT); }
+    private static Argument out(String name) { return new Argument(name, Mode.OUTPUT); }
+    private static Tool tool(String command, String description, Argument... arguments) {
+        return new Tool(command, description, List.of(arguments));
+    }
+
+    private static final List<Tool> TOOLS = List.of(
+            tool("capabilities", "Discover supported formats, commands and diagram kinds."),
+            tool("validate", "Validate a JSON model and return its canonical form.", in("model")),
+            tool("generate", "Generate an EA project from a JSON model and a blank template.", in("model"), in("template"), out("output")),
+            tool("inspect", "Read EA diagram names, types and package IDs.", in("project")),
+            tool("export", "Export accessible user tables and the current project revision.", in("project")),
+            tool("diff", "Compare two projects or two JSON models, or compare a project with a JSON model.", in("before"), in("after")),
+            tool("update", "Validate a guarded patch. Supply a new backup path to apply it.", in("project"), in("patch"),
+                    new Argument("backup", Mode.OPTIONAL_OUTPUT)),
+            tool("rollback", "Revert a committed patch using its receipt and an unused backup path.",
+                    in("project"), in("receipt"), out("backup")),
+            tool("xmi-import", "Read supported UML XMI and return canonical JSON.", in("xmi")),
+            tool("xmi-export", "Export a supported structural UML model or EA project to XMI.", in("model"), out("output"))
+    );
+
+    private final Path workspace;
+    private boolean initialized;
+    private boolean ready;
+
+    private McpServer(Path workspace) throws IOException {
+        this.workspace = workspace.toRealPath();
+        if (!Files.isDirectory(this.workspace)) throw new IOException("MCP workspace must be an existing directory.");
+    }
+
+    static void serve(Path workspace, InputStream stdin, OutputStream stdout) throws IOException {
+        var server = new McpServer(workspace);
+        var input = new BufferedReader(new InputStreamReader(stdin, StandardCharsets.UTF_8));
+        var output = new PrintStream(stdout, true, StandardCharsets.UTF_8);
+        for (String line; (line = input.readLine()) != null; ) {
+            JsonNode response = server.message(line);
+            if (response != null) output.println(JSON.writeValueAsString(response));
+            if (output.checkError()) throw new IOException("MCP output closed.");
+        }
+    }
+
+    private ObjectNode message(String line) {
+        JsonNode request;
+        try {
+            request = JSON.readTree(line);
+        } catch (IOException e) {
+            return error(JSON.nullNode(), -32700, "Parse error");
+        }
+        if (request == null || !request.isObject() || !"2.0".equals(request.path("jsonrpc").asText())) {
+            return error(JSON.nullNode(), -32600, "Invalid request");
+        }
+        JsonNode id = request.path("id");
+        JsonNode method = request.path("method");
+        if (!method.isTextual() || !(id.isMissingNode() || id.isTextual() || id.isIntegralNumber())) {
+            return error(JSON.nullNode(), -32600, "Invalid request");
+        }
+        String name = method.asText();
+        if (id.isMissingNode()) {
+            if (initialized && name.equals("notifications/initialized")) ready = true;
+            return null;
+        }
+        JsonNode params = request.path("params");
+        try {
+            Object result = switch (name) {
+                case "initialize" -> initialize(params);
+                case "ping" -> Map.of();
+                case "tools/list" -> {
+                    if (!ready) yield null;
+                    yield Map.of("tools", TOOLS.stream().map(tool -> Map.of(
+                            "name", tool.name(), "description", tool.description(), "inputSchema", tool.schema())).toList());
+                }
+                case "tools/call" -> ready ? call(params) : null;
+                default -> null;
+            };
+            if (result == null) return error(id, -32601, "Method not available: " + name);
+            return response(id).set("result", JSON.valueToTree(result));
+        } catch (IllegalArgumentException e) {
+            return error(id, -32602, e.getMessage());
+        }
+    }
+
+    private Map<String, ?> initialize(JsonNode params) {
+        if (initialized || !params.path("protocolVersion").isTextual()) {
+            throw new IllegalArgumentException("Expected one initialize request with a protocolVersion.");
+        }
+        String requested = params.path("protocolVersion").asText();
+        initialized = true;
+        return Map.of("protocolVersion", PROTOCOLS.contains(requested) ? requested : PROTOCOL,
+                "capabilities", Map.of("tools", Map.of()), "serverInfo", Map.of("name", "ea-generator", "version", "0.4.0"));
+    }
+
+    private Map<String, ?> call(JsonNode params) {
+        Tool tool = TOOLS.stream().filter(item -> item.name().equals(params.path("name").asText())).findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("Unknown tool."));
+        JsonNode values = params.path("arguments");
+        if (!values.isMissingNode() && !values.isObject()) throw new IllegalArgumentException("Expected arguments object.");
+        for (Iterator<String> fields = values.fieldNames(); fields.hasNext(); ) {
+            String field = fields.next();
+            if (tool.arguments().stream().noneMatch(arg -> arg.name().equals(field))) {
+                throw new IllegalArgumentException("Unknown argument: " + field);
+            }
+        }
+        List<String> command = new ArrayList<>(List.of(tool.command(), "--json"));
+        try {
+            for (Argument arg : tool.arguments()) {
+                JsonNode value = values.path(arg.name());
+                if (arg.mode() == Mode.OPTIONAL_OUTPUT && value.isMissingNode()) {
+                    command.add("--dry-run");
+                    continue;
+                }
+                if (!value.isTextual() || value.asText().isBlank()) {
+                    throw new IllegalArgumentException(arg.name() + " must be a nonempty path.");
+                }
+                if ("backup".equals(arg.name())) command.add("--backup");
+                command.add(resolve(value.asText(), arg.mode()).toString());
+            }
+            var bytes = new ByteArrayOutputStream();
+            var output = new PrintStream(bytes, true, StandardCharsets.UTF_8);
+            int exit = Main.run(command.toArray(String[]::new), output, output);
+            String payload = bytes.toString(StandardCharsets.UTF_8).strip();
+            return Map.of("isError", exit != 0, "content", List.of(Map.of("type", "text", "text", payload)));
+        } catch (IOException e) {
+            return Map.of("isError", true, "content", List.of(Map.of("type", "text", "text", e.getMessage())));
+        }
+    }
+
+    private Path resolve(String value, Mode mode) throws IOException {
+        Path path = workspace.resolve(value).normalize();
+        if (!path.startsWith(workspace) || path.equals(workspace)) {
+            throw new IOException("Path is outside the MCP workspace.");
+        }
+        Path real = mode == Mode.INPUT ? path.toRealPath() : path.getParent().toRealPath().resolve(path.getFileName());
+        if (!real.startsWith(workspace) || Files.isSymbolicLink(real)) {
+            throw new IOException("Path resolves outside the MCP workspace or is a symbolic link.");
+        }
+        return real;
+    }
+
+    private static ObjectNode response(JsonNode id) {
+        return JSON.createObjectNode().put("jsonrpc", "2.0").set("id", id);
+    }
+
+    private static ObjectNode error(JsonNode id, int code, String message) {
+        return response(id).set("error", JSON.createObjectNode().put("code", code).put("message", message));
+    }
+}

@@ -61,6 +61,8 @@ interface RepositoryBackend {
 
     Inspection inspect(Path file) throws IOException;
 
+    ProjectSnapshot snapshot(Path file) throws IOException;
+
     void write(UmlModel model, Path template, Path temporary) throws IOException;
 
     default Path generate(UmlModel model, Path template, Path output) throws IOException {
@@ -86,7 +88,7 @@ interface RepositoryBackend {
         }
     }
 
-    private static void publish(Path temporary, Path destination) throws IOException {
+    static void publish(Path temporary, Path destination) throws IOException {
         try {
             // A hard link publishes the complete file in one operation and fails if the name already exists.
             Files.createLink(destination, temporary);

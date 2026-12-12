@@ -42,6 +42,33 @@ final class EapGenerator implements RepositoryBackend {
         }
     }
 
+    @Override
+    public ProjectSnapshot snapshot(Path file) throws IOException {
+        try (Database db = open(database(file).setReadOnly(true), INVALID_PROJECT)) {
+            if (!JET4.contains(db.getFileFormat())) {
+                throw new CliFailure(UNSUPPORTED_FEATURE, "JSON export supports Jet 4.0 projects.");
+            }
+            Map<String, ProjectSnapshot.Table> tables = new LinkedHashMap<>();
+            for (String name : db.getTableNames()) {
+                Table table = db.getTable(name);
+                var columns = table.getColumns().stream().map(column -> new ProjectSnapshot.Column(
+                        ProjectSnapshot.lower(column.getName()), column.getType().name())).toList();
+                var rows = new ArrayList<com.fasterxml.jackson.databind.JsonNode>();
+                for (Row row : table) {
+                    var result = ModelInput.JSON.createObjectNode();
+                    for (Column column : table.getColumns()) {
+                        result.set(ProjectSnapshot.lower(column.getName()), ProjectSnapshot.scalar(row.get(column.getName())));
+                    }
+                    rows.add(result);
+                }
+                tables.put(ProjectSnapshot.lower(name), new ProjectSnapshot.Table(columns, rows));
+            }
+            if (!tables.keySet().containsAll(MODEL_TABLES)) {
+                throw new CliFailure(INVALID_PROJECT, "EA model tables are missing.");
+            }
+            return new ProjectSnapshot("jet4", tables);
+        }
+    }
     private static List<DiagramSummary> inspectDiagrams(Table table) {
         if (table == null) return List.of();
         var columns = table.getColumns().stream().collect(Collectors.toMap(
@@ -123,6 +150,13 @@ final class EapGenerator implements RepositoryBackend {
             Table table = tables.get(tableName);
             if (table == null) {
                 throw new CliFailure(INVALID_TEMPLATE, "EA template table is missing: " + tableName);
+            }
+            var columns = table.getColumns().stream().map(column -> ProjectSnapshot.lower(column.getName()))
+                    .collect(Collectors.toSet());
+            for (String field : fields.keySet()) {
+                if (!columns.contains(ProjectSnapshot.lower(field))) {
+                    throw new CliFailure(INVALID_TEMPLATE, "EA template column is missing: " + tableName + "." + field);
+                }
             }
             if (idColumn != null) {
                 Column id = table.getColumn(idColumn);

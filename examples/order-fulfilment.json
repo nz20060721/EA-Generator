@@ -1,0 +1,251 @@
+{
+  "irVersion": 1,
+  "kind": "project",
+  "model": "Order fulfilment",
+  "diagrams": [
+    {
+      "kind": "sequence",
+      "packageName": "Behaviour",
+      "diagram": "Submit an order",
+      "elements": [
+        {
+          "id": "customer",
+          "kind": "actor",
+          "name": "Customer"
+        },
+        {
+          "id": "order-service",
+          "kind": "lifeline",
+          "name": "Order service"
+        },
+        {
+          "id": "stock",
+          "kind": "lifeline",
+          "name": "Stock service"
+        }
+      ],
+      "relationships": [
+        {
+          "type": "message",
+          "from": "customer",
+          "to": "order-service",
+          "name": "submitOrder"
+        },
+        {
+          "type": "asyncMessage",
+          "from": "order-service",
+          "to": "stock",
+          "name": "reserveStock"
+        },
+        {
+          "type": "reply",
+          "from": "order-service",
+          "to": "customer",
+          "name": "accepted"
+        }
+      ]
+    },
+    {
+      "kind": "activity",
+      "packageName": "Behaviour",
+      "diagram": "Fulfil an order",
+      "elements": [
+        {
+          "id": "sales",
+          "kind": "partition",
+          "name": "Order desk"
+        },
+        {
+          "id": "warehouse",
+          "kind": "partition",
+          "name": "Warehouse"
+        },
+        {
+          "id": "start",
+          "kind": "initial",
+          "name": "Start",
+          "lane": "sales"
+        },
+        {
+          "id": "review",
+          "kind": "decision",
+          "name": "In stock?",
+          "lane": "sales"
+        },
+        {
+          "id": "fork",
+          "kind": "fork",
+          "name": "Begin fulfilment",
+          "lane": "warehouse"
+        },
+        {
+          "id": "pack",
+          "kind": "action",
+          "name": "Pack items",
+          "lane": "warehouse"
+        },
+        {
+          "id": "notify",
+          "kind": "action",
+          "name": "Notify customer",
+          "lane": "sales"
+        },
+        {
+          "id": "join",
+          "kind": "join",
+          "name": "Ready",
+          "lane": "warehouse"
+        },
+        {
+          "id": "merge",
+          "kind": "merge",
+          "name": "Finish",
+          "lane": "sales"
+        },
+        {
+          "id": "end",
+          "kind": "final",
+          "name": "End",
+          "lane": "sales"
+        }
+      ],
+      "relationships": [
+        {
+          "type": "controlFlow",
+          "from": "start",
+          "to": "review"
+        },
+        {
+          "type": "controlFlow",
+          "from": "review",
+          "to": "fork",
+          "guard": "available"
+        },
+        {
+          "type": "controlFlow",
+          "from": "review",
+          "to": "merge",
+          "guard": "else"
+        },
+        {
+          "type": "controlFlow",
+          "from": "fork",
+          "to": "pack"
+        },
+        {
+          "type": "controlFlow",
+          "from": "fork",
+          "to": "notify"
+        },
+        {
+          "type": "controlFlow",
+          "from": "pack",
+          "to": "join"
+        },
+        {
+          "type": "controlFlow",
+          "from": "notify",
+          "to": "join"
+        },
+        {
+          "type": "controlFlow",
+          "from": "join",
+          "to": "merge"
+        },
+        {
+          "type": "controlFlow",
+          "from": "merge",
+          "to": "end"
+        }
+      ]
+    },
+    {
+      "kind": "state-machine",
+      "packageName": "Behaviour",
+      "diagram": "Order lifecycle",
+      "elements": [
+        {
+          "id": "start",
+          "kind": "initial",
+          "name": "Start"
+        },
+        {
+          "id": "draft",
+          "kind": "state",
+          "name": "Draft"
+        },
+        {
+          "id": "accepted",
+          "kind": "state",
+          "name": "Accepted"
+        },
+        {
+          "id": "end",
+          "kind": "final",
+          "name": "Completed"
+        }
+      ],
+      "relationships": [
+        {
+          "type": "transition",
+          "from": "start",
+          "to": "draft"
+        },
+        {
+          "type": "transition",
+          "from": "draft",
+          "to": "accepted",
+          "event": "submit",
+          "guard": "stock available",
+          "effect": "reserve stock"
+        },
+        {
+          "type": "transition",
+          "from": "accepted",
+          "to": "end",
+          "event": "dispatch"
+        }
+      ]
+    },
+    {
+      "kind": "deployment",
+      "packageName": "Infrastructure",
+      "diagram": "Order service topology",
+      "elements": [
+        {
+          "id": "site",
+          "kind": "node",
+          "name": "Distribution centre"
+        },
+        {
+          "id": "host",
+          "kind": "device",
+          "name": "Warehouse server"
+        },
+        {
+          "id": "runtime",
+          "kind": "executionEnvironment",
+          "name": "JVM"
+        },
+        {
+          "id": "bundle",
+          "kind": "artifact",
+          "name": "orders.jar"
+        }
+      ],
+      "relationships": [
+        {
+          "type": "communicationPath",
+          "from": "site",
+          "to": "host",
+          "name": "HTTPS"
+        },
+        {
+          "type": "deploy",
+          "from": "bundle",
+          "to": "runtime"
+        }
+      ]
+    }
+  ]
+}
