@@ -2,56 +2,110 @@
 
 # EA Generator
 
-**把 JSON 生成可编辑的 Enterprise Architect 工程，再用 CLI 或 MCP 读回、比较和修改。**
+**用 JSON 生成 UML 图，直接在 Enterprise Architect 中打开和编辑。**
 
-[快速开始](#快速开始) · [Agent CLI 和 MCP](#agent-cli-和-mcp) · [兼容性](#兼容性) · [English](README.md)
+把多张图放进一个工程，读回已有模型、比较版本，也可以让 Agent 通过 MCP 跑完整流程。
+
+[下载 v0.4.0](https://github.com/nz20060721/EA-Generator/releases/tag/v0.4.0) · [成果展示](#成果展示) · [快速开始](#快速开始) · [Agent CLI 和 MCP](#agent-cli-和-mcp) · [English](README.md)
 
 [![Maven CI](https://github.com/nz20060721/EA-Generator/actions/workflows/maven.yml/badge.svg?branch=main)](https://github.com/nz20060721/EA-Generator/actions/workflows/maven.yml)
 [![MIT 许可证](https://img.shields.io/badge/license-MIT-267B78)](LICENSE)
 
 </div>
 
-## 从模型到 EA 工程
+## 成果展示
 
-一个原生工程里可以同时放入**用例图、类图、组件图、时序图、活动图、状态机图和部署图**。同一份 JSON 可以用于 Jet 4 和 SQLite 模板。
+![在 Enterprise Architect 12 中渲染的汽车经销服务组件图，展示服务及其接口](examples/dealership-service-components.png)
 
-![在 Enterprise Architect 12 中导出的汽车经销服务 UML 组件图](examples/dealership-service-components.png)
+*在 EA 12 中渲染的可编辑组件图。同一份[汽车经销服务 JSON](examples/dealership-service.json)包含这张组件图和另外六张图，可一次生成到同一工程。*
 
-*汽车经销服务组件图，由 EA 12 渲染。[源模型](examples/dealership-service.json) · [包含四种新增图的订单履约示例](examples/order-fulfilment.json)*
+| 用例图 | 类图 |
+| :---: | :---: |
+| [![EA 12 中的汽车经销服务用例图](examples/dealership-service-use-cases.png)](examples/dealership-service-use-cases.png) | [![EA 12 中的汽车经销服务类图](examples/dealership-service-class-diagram.png)](examples/dealership-service-class-diagram.png) |
+| [参与者与业务交互](examples/dealership-service-use-cases.json) | [类的属性、操作与关联](examples/dealership-service-class-diagram.json) |
+
+### 同一套业务的四种新视图
+
+下面四张预览都根据[同一份七图 JSON 模型](examples/dealership-service.json)绘制。点击图片可以查看原尺寸。
+
+| 时序图 · 预约车辆服务 | 活动图 · 授权并完成维修 |
+| :---: | :---: |
+| [![车主发起预约，门户和服务平台查询经销系统并确认](examples/dealership-service-sequence.png)](examples/dealership-service-sequence.png) | [![服务顾问和技师在两个泳道协作，并按车主是否授权分支](examples/dealership-service-activity.png)](examples/dealership-service-activity.png) |
+| 提交请求 → 预留维修工位 → 确认预约 | 接车 → 检查 → 授权或拒绝 → 交车 |
+
+| 状态机图 · 维修工单生命周期 | 部署图 · 经销服务运行环境 |
+| :---: | :---: |
+| [![维修工单状态包括取消、质检和返工路径](examples/dealership-service-state-machine.png)](examples/dealership-service-state-machine.png) | [![服务 JAR 部署到 JVM，连接终端和后台服务器](examples/dealership-service-deployment.png)](examples/dealership-service-deployment.png) |
+| 建单 → 授权 → 维修 → 质检，包含返工和取消路径 | 车主与顾问终端 → 经销服务 JVM → 管理和库存服务器 |
+
+七张图分在同一原生工程的三个包中。已在 EA 12.0.1209 中逐张打开生成的 `.eap`，并用 CLI 确认生成的 `.qea` 和 `.qeax` 都包含七张图。
+
+## 你可以用它做什么
+
+| 我想做的事 | EA Generator 能交付什么 |
+| --- | --- |
+| 把需求画成 UML | 生成 `.eap`、`.qea` 或 `.qeax` 原生工程。支持七种 UML 图，可在同一个工程内按包组织。 |
+| 读懂一个已有 EA 工程 | 用 `inspect` 只读查看图清单和统计，用 `export` 导出可读表的原始快照，或用 `export --ir` 取得可移植的模型 JSON。 |
+| 审查模型变更 | 比较两个工程、快照或模型文件。把输入 JSON 放入 Git，就能像审代码一样审模型差异。 |
+| 安全地改几个字段 | 对 QEA/QEAX 里的图名、元素名和元素备注先预览，再带备份事务写入，必要时用回执撤销。 |
+| 与其他工具交换结构 UML | 导入导出 XMI 2.5.1，覆盖文档定义的用例、类、组件和部署模型子集。 |
+| 把建模流程交给 Agent | 用返回结构化结果和错误的 CLI，或通过本地 MCP Server 调用 10 个工具。 |
 
 ## 快速开始
 
-安装 JDK 17 和 Maven，构建 JAR，并准备兼容的[空白 EA 模板](docs/usage.zh-CN.md#准备空白模板)。
+1. 安装 Java 17 或更高版本，解压 [v0.4.0 可运行 ZIP](https://github.com/nz20060721/EA-Generator/releases/download/v0.4.0/EA-Generator-0.4.0-bin.zip)，在解压目录运行下面的命令。
+2. 先校验内置的汽车经销服务模型。这一步只需要 Java。
+
+   ```sh
+   java -jar ea-generator.jar validate examples/dealership-service.json --json
+   ```
+
+3. 放入你自己取得、已关闭且兼容的[空白 EA 模板](docs/usage.zh-CN.md#准备空白模板)。下面以 Jet 4 模板为例。工具会生成新文件并保留原模板。
+
+   ```sh
+   java -jar ea-generator.jar generate examples/dealership-service.json --template blank.eapx --output dealership.eap
+   java -jar ea-generator.jar inspect dealership.eap --json
+   ```
+
+4. 用 Enterprise Architect 打开 `dealership.eap`，在 **Service Workflow**、**Domain Model** 和 **Integration Architecture** 三个包里就能找到并编辑七张图。生成 SQLite 工程时，换成兼容的 `.qea` 或 `.qeax` 空白模板，并使用对应的 SQLite 输出扩展名。
+
+如果要从源码构建，用 JDK 17 和 Maven 执行 `mvn clean verify`，再把上述命令中的 JAR 路径换成 `target/ea-generator.jar`。编写自己的模型时，可以参考[示例](examples)、[JSON Schema](src/main/resources/schema/ea-generator.schema.json)和[模型格式说明](docs/model-format.md)。
+
+## 预览已有工程的修改
+
+假设 `order.qea` 是订单工程，`desired.json` 给 Customer 元素新增备注 `Customer places an order.`。先导出当前模型，把修改后的副本另存为 `desired.json`，再比较和预览。用 Bash 或 PowerShell 7 及以上运行下面的命令，确保导出的 JSON 使用 UTF-8。
 
 ```sh
-mvn clean verify
-java -jar target/ea-generator.jar generate examples/order-fulfilment.json --template blank.eapx --output order.eap
-java -jar target/ea-generator.jar export order.eap --ir
+java -jar ea-generator.jar export order.qea --ir > current.json
+java -jar ea-generator.jar diff order.qea desired.json --json > changes.json
+java -jar ea-generator.jar update order.qea changes.json --dry-run --json
 ```
 
-[JSON Schema](src/main/resources/schema/ea-generator.schema.json) 同时支持单图和混合工程。[模型格式与示例](docs/model-format.md)
+实测中，预览返回 `dryRun: true`，字段是 `notes`，旧值是 `null`，新值是 `Customer places an order.`。预览前后的 QEA 文件逐字节一致。确认后可以用 `--backup` 应用符合条件的补丁，并保留回执供 `rollback` 使用。提交事务前会检查工程修订和字段旧值。[更新与回滚命令](docs/agent-cli.md#transactional-update)
 
 ## Agent CLI 和 MCP
 
-| 要做的事 | 入口 |
-| --- | --- |
-| 探查能力并校验 JSON | `capabilities --json`、`validate MODEL.json --json` |
-| 读取和比较工程 | `inspect`、`export`、`diff` |
-| 预览、应用和撤销字段修改 | QEA/QEAX 支持 `update --dry-run`、`update --backup`、`rollback` |
-| 交换结构 UML 模型 | `xmi-import`、`xmi-export` 支持用例、类、组件和部署 |
-| 接入 Agent | `java -jar target/ea-generator.jar mcp --workspace PROJECT_DIR` |
+给 Agent 模型需求、空白模板和输出路径。常用调用顺序是 `capabilities` → `validate` → `generate` → `inspect`。通过 `--json`，Agent 能直接读取输出路径和图清单，校验失败时也能定位有问题的字段。[CLI 接口和错误码](docs/agent-cli.md)
 
-[CLI 接口](docs/agent-cli.md) · [MCP 配置](docs/mcp.md) · [Agent 对照实验](docs/benchmark.md)
+在 Codex 等本地 MCP 客户端中，用绝对路径配置 JAR 和项目工作区。
 
-## 兼容性
+```toml
+[mcp_servers.ea_generator]
+command = "java"
+args = ["-jar", "/path/to/ea-generator.jar", "mcp", "--workspace", "/path/to/ea-workspace"]
+```
 
-| 格式 | 自动化验证 | Enterprise Architect 客户端 |
+生成工程时，Agent 可以调用 `ea_validate`、`ea_generate` 和 `ea_inspect`。审查已有工程时，可以用 `ea_export`、`ea_diff` 和 `ea_update` 导出、比较并预览符合条件的更新。工具只访问配置的工作区。[工具参数和配置](docs/mcp.md)
+
+用 GPT-6.2 Sol High 做了**两组配对试跑**。直接生成通过 **1/2**，调用 EA Generator 通过 **2/2**，两条路线的耗时中位数分别为 **90.8 秒**和 **12.4 秒**。通过与否根据独立数据库检查判定。[实验方法、逐次检查、token 记录和脚本](docs/benchmark.md)
+
+## 兼容性与限制
+
+| 工程格式 | 支持的操作 | 验证情况 |
 | --- | --- | --- |
-| Jet 4 `.eap` | 生成、检查、导出、对比 | EA 12.0.1209 可打开和保存 Jet 4 工程 |
-| SQLite `.qea`、`.qeax` | 生成、检查、导出、对比、更新、回滚 | EA 16/17 待验证 |
+| Jet 4 `.eap` | 生成、检查、导出、对比 | EA 12.0.1209 实测打开、编辑、保存和重开。 |
+| SQLite `.qea`、`.qeax` | 生成、检查、导出、对比、更新、回滚 | 两种扩展名均有数据库自动化回归。发布前，维护者确认已完成待验证的客户端检查。 |
 
-生成需要兼容的空白模板。增量更新支持元素名称、元素备注和图名称。XMI 支持文档中列出的结构模型子集。[兼容性细节](docs/technical.zh-CN.md) · [v0.4.0 发行说明](docs/release-v0.4.0.md)
+生成工程需要自行准备空白模板。事务更新只支持图名、元素名和元素备注。结构调整、布局修改和已有 Jet 工程写入超出当前更新范围。[XMI 约定](docs/model-format.md#xmi-profile)覆盖结构 UML。时序图、活动图和状态机图可使用 EA 工程或受支持的模型 JSON。
 
-## 后续计划
-
-在 EA 16/17 验证 QEA/QEAX，扩展可安全修改的模型内容，并用另一款 UML 客户端核验 XMI 互换。
+后续计划扩展可安全修改的模型内容，并用另一款 UML 客户端验证 XMI 互换。[技术细节](docs/technical.zh-CN.md) · [发布说明](https://github.com/nz20060721/EA-Generator/releases/tag/v0.4.0) · [第三方授权](THIRD-PARTY-NOTICES.txt)
