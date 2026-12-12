@@ -178,6 +178,145 @@
               }
             }
           }
+        },
+        {
+          "properties": {
+            "kind": {"const": "sequence"},
+            "elements": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["id", "kind", "name"],
+                "properties": {
+                  "id": {"$ref": "#/$defs/id"},
+                  "kind": {"enum": ["lifeline", "actor"]},
+                  "name": {"$ref": "#/$defs/name"},
+                  "notes": {"type": ["string", "null"]}
+                }
+              }
+            },
+            "relationships": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["type", "from", "to"],
+                "properties": {
+                  "type": {"enum": ["message", "asyncMessage", "reply"]},
+                  "from": {"$ref": "#/$defs/id"},
+                  "to": {"$ref": "#/$defs/id"},
+                  "name": {"anyOf": [{"$ref": "#/$defs/name"}, {"type": "null"}]}
+                }
+              }
+            }
+          }
+        },
+        {
+          "properties": {
+            "kind": {"const": "activity"},
+            "elements": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["id", "kind", "name"],
+                "properties": {
+                  "id": {"$ref": "#/$defs/id"},
+                  "kind": {"enum": ["action", "initial", "final", "decision", "merge", "fork", "join", "partition"]},
+                  "name": {"$ref": "#/$defs/name"},
+                  "notes": {"type": ["string", "null"]},
+                  "lane": {"anyOf": [{"$ref": "#/$defs/id"}, {"type": "null"}]}
+                }
+              }
+            },
+            "relationships": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["type", "from", "to"],
+                "properties": {
+                  "type": {"enum": ["controlFlow"]},
+                  "from": {"$ref": "#/$defs/id"},
+                  "to": {"$ref": "#/$defs/id"},
+                  "guard": {"anyOf": [{"$ref": "#/$defs/name"}, {"type": "null"}]}
+                }
+              }
+            }
+          }
+        },
+        {
+          "properties": {
+            "kind": {"const": "state-machine"},
+            "elements": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["id", "kind", "name"],
+                "properties": {
+                  "id": {"$ref": "#/$defs/id"},
+                  "kind": {"enum": ["state", "initial", "final"]},
+                  "name": {"$ref": "#/$defs/name"},
+                  "notes": {"type": ["string", "null"]}
+                }
+              }
+            },
+            "relationships": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["type", "from", "to"],
+                "properties": {
+                  "type": {"enum": ["transition"]},
+                  "from": {"$ref": "#/$defs/id"},
+                  "to": {"$ref": "#/$defs/id"},
+                  "guard": {"anyOf": [{"$ref": "#/$defs/name"}, {"type": "null"}]},
+                  "event": {"anyOf": [{"$ref": "#/$defs/name"}, {"type": "null"}]},
+                  "effect": {"anyOf": [{"$ref": "#/$defs/name"}, {"type": "null"}]}
+                }
+              }
+            }
+          }
+        },
+        {
+          "properties": {
+            "kind": {"const": "deployment"},
+            "elements": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["id", "kind", "name"],
+                "properties": {
+                  "id": {"$ref": "#/$defs/id"},
+                  "kind": {"enum": ["node", "device", "executionEnvironment", "artifact"]},
+                  "name": {"$ref": "#/$defs/name"},
+                  "notes": {"type": ["string", "null"]}
+                }
+              }
+            },
+            "relationships": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["type", "from", "to"],
+                "properties": {
+                  "type": {"enum": ["deploy", "communicationPath"]},
+                  "from": {"$ref": "#/$defs/id"},
+                  "to": {"$ref": "#/$defs/id"},
+                  "name": {"anyOf": [{"$ref": "#/$defs/name"}, {"type": "null"}]}
+                }
+              }
+            }
+          }
         }
       ]
     },

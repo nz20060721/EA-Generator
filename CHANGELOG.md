@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.4.0
+
+- Generate sequence, activity, state machine, and deployment diagrams in existing single-diagram or multi-diagram IR v1 projects.
+- Export EA projects as readable table snapshots or supported diagrams as portable JSON. Compare projects, snapshots, or IR models.
+- Apply name and notes patches on QEA/QEAX with dry-run, revision and old-value checks, transactional writes, backups, and receipt-based rollback.
+- Import and export the documented structural UML XMI subset. Add a workspace-scoped MCP server for the CLI operations.
+- Run synthetic EAP, QEA and QEAX regressions and a reproducible paired Codex benchmark. EA 12.0.1209 opened and saved the four new diagram kinds in a Jet 4 project. EA 16/17 client verification remains pending.
+- Update SQLite JDBC to 3.55.0.0 for upstream SQLite fixes.
+
+
 ## 0.3.0
 
 - Generate UML component diagrams with components, interfaces, dependencies, and interface realizations.

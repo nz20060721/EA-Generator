@@ -27,10 +27,10 @@ final class CliTest {
     void capabilitiesAdvertiseCommandsAndSchema() throws IOException {
         Reply reply = call("--json", "capabilities");
         JsonNode result = reply.ok();
-        assertEquals("0.3.0", result.path("version").asText());
+        assertEquals("0.4.0", result.path("version").asText());
         assertEquals(1, result.path("irVersion").asInt());
         assertEquals("capabilities --schema", result.path("schemaCommand").asText());
-        assertEquals(4, result.path("commands").size());
+        assertEquals(11, result.path("commands").size());
         assertEquals(3, result.path("formats").size());
         assertTrue(result.at("/formats/0/clientVerified").booleanValue());
         assertEquals("12.0.1209", result.at("/formats/0/verifiedClientVersions/0").asText());

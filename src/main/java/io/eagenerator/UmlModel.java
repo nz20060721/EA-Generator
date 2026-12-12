@@ -24,7 +24,13 @@ record UmlModel(int irVersion, String kind, String model, List<Diagram> diagrams
     enum DiagramKind {
         USE_CASE_DIAGRAM("use-case", "Use Case", Set.of(ACTOR, USE_CASE), Set.of("association", "include", "extend")),
         CLASS_DIAGRAM("class", "Logical", Set.of(CLASS), Set.of("association")),
-        COMPONENT_DIAGRAM("component", "Component", Set.of(COMPONENT, INTERFACE), Set.of("dependency", "realization"));
+        COMPONENT_DIAGRAM("component", "Component", Set.of(COMPONENT, INTERFACE), Set.of("dependency", "realization")),
+        SEQUENCE_DIAGRAM("sequence", "Sequence", Set.of("lifeline", ACTOR), Set.of("message", "asyncMessage", "reply")),
+        ACTIVITY_DIAGRAM("activity", "Activity", Set.of("action", "initial", "final", "decision", "merge", "fork", "join", "partition"),
+                Set.of("controlFlow")),
+        STATE_DIAGRAM("state-machine", "Statechart", Set.of("state", "initial", "final"), Set.of("transition")),
+        DEPLOYMENT_DIAGRAM("deployment", "Deployment", Set.of("node", "device", "executionEnvironment", "artifact"),
+                Set.of("deploy", "communicationPath"));
 
         final String id;
         final String eaType;
@@ -36,6 +42,10 @@ record UmlModel(int irVersion, String kind, String model, List<Diagram> diagrams
             this.eaType = eaType;
             this.elementKinds = elementKinds;
             this.relationshipTypes = relationshipTypes;
+        }
+
+        static DiagramKind fromEaType(String type) {
+            return Arrays.stream(values()).filter(kind -> kind.eaType.equals(type)).findFirst().orElse(null);
         }
 
         static DiagramKind fromId(String id) {
@@ -58,7 +68,8 @@ record UmlModel(int irVersion, String kind, String model, List<Diagram> diagrams
 
     record Element(String id, String kind, String name, String notes,
                    @JsonInclude(NON_NULL) List<Attribute> attributes,
-                   @JsonInclude(NON_NULL) List<Operation> operations) {
+                   @JsonInclude(NON_NULL) List<Operation> operations,
+                   @JsonInclude(NON_NULL) String lane) {
         int memberCount() {
             return (attributes == null ? 0 : attributes.size()) + (operations == null ? 0 : operations.size());
         }
@@ -73,5 +84,8 @@ record UmlModel(int irVersion, String kind, String model, List<Diagram> diagrams
     record Relationship(String type, String from, String to,
                         @JsonInclude(NON_NULL) String name,
                         @JsonInclude(NON_NULL) String sourceMultiplicity,
-                        @JsonInclude(NON_NULL) String targetMultiplicity) {}
+                        @JsonInclude(NON_NULL) String targetMultiplicity,
+                        @JsonInclude(NON_NULL) String guard,
+                        @JsonInclude(NON_NULL) String event,
+                        @JsonInclude(NON_NULL) String effect) {}
 }

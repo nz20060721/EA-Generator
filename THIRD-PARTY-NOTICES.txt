@@ -25,11 +25,11 @@ SLF4J 2.0.17
   https://www.slf4j.org/license.html
   Upstream license and copyright text: META-INF/LICENSE.txt.
 
-SQLite JDBC 3.53.2.0
+SQLite JDBC 3.55.0.0
   org.xerial:sqlite-jdbc
   Apache License, Version 2.0. The bundle includes SQLite (public domain)
   and upstream Zentus code covered by its included license.
-  https://github.com/xerial/sqlite-jdbc/tree/3.53.2.0
+  https://github.com/xerial/sqlite-jdbc/tree/3.55.0.0
   License texts: META-INF/maven/org.xerial/sqlite-jdbc/LICENSE and LICENSE.zentus.
 
 The application license is in META-INF/EA-GENERATOR-LICENSE. The full notices

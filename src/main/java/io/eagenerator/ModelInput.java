@@ -63,6 +63,10 @@ final class ModelInput {
         if (root == null || root.isMissingNode()) {
             throw new CliFailure(INVALID_JSON, "The model file is empty.");
         }
+        return parse(root);
+    }
+
+    static Parsed parse(JsonNode root) throws JsonProcessingException {
         if (!(root instanceof ObjectNode object)) {
             throw invalid("", "The JSON root must be an object.");
         }
@@ -116,7 +120,7 @@ final class ModelInput {
         }
         DiagramKind kind = DiagramKind.fromId(input.path("kind").textValue());
         if (kind == null) {
-            throw invalid(path + "/kind", "Diagram kind must be use-case, class, or component.");
+            throw invalid(path + "/kind", "Diagram kind must be use-case, class, component, sequence, activity, state-machine, or deployment.");
         }
         for (String field : List.of("elements", "relationships")) {
             if (!input.path(field).isArray()) {
@@ -130,6 +134,7 @@ final class ModelInput {
             Element element = diagram.elements().get(i);
             index(element, elementPath, kind, kinds);
             JsonNode fields = input.path("elements").get(i);
+            if (kind != DiagramKind.ACTIVITY_DIAGRAM) rejectFields(fields, elementPath, List.of("lane"));
             if (kind == DiagramKind.CLASS_DIAGRAM) {
                 validateMembers(element, elementPath);
             } else {
@@ -139,13 +144,21 @@ final class ModelInput {
         if (kind == DiagramKind.USE_CASE_DIAGRAM && (!kinds.containsValue(ACTOR) || !kinds.containsValue(USE_CASE))) {
             throw invalid(path + "/elements", "At least one actor and one use case are required.");
         }
-        if (kind == DiagramKind.CLASS_DIAGRAM && kinds.isEmpty()) {
-            throw invalid(path + "/elements", "At least one class is required.");
+        if (kinds.isEmpty()) {
+            throw invalid(path + "/elements", "At least one element is required.");
         }
         if (kind == DiagramKind.COMPONENT_DIAGRAM && !kinds.containsValue(COMPONENT)) {
             throw invalid(path + "/elements", "At least one component is required.");
         }
+        for (Element element : diagram.elements()) {
+            if (element.lane() == null) continue;
+            if (kind != DiagramKind.ACTIVITY_DIAGRAM || "partition".equals(element.kind())
+                    || !"partition".equals(kinds.get(element.lane()))) {
+                throw invalid(path + "/elements", "lane must identify an activity partition in the same diagram.");
+            }
+        }
         validateDiagram(diagram, kind, kinds, input.path("relationships"), path);
+        if (kind == DiagramKind.ACTIVITY_DIAGRAM) validateSynchronization(diagram, path);
         return diagram;
     }
 
@@ -169,7 +182,7 @@ final class ModelInput {
         }
         for (int i = 0; i < group.size(); i++) {
             LegacyElement entry = group.get(i);
-            Element element = entry == null ? null : new Element(entry.id(), kind, entry.name(), entry.notes(), null, null);
+            Element element = entry == null ? null : new Element(entry.id(), kind, entry.name(), entry.notes(), null, null, null);
             index(element, path + "/" + i, DiagramKind.USE_CASE_DIAGRAM, kinds);
             elements.add(element);
         }
@@ -238,12 +251,14 @@ final class ModelInput {
             String from = kinds.get(link.from());
             String to = kinds.get(link.to());
             if (from == null) throw invalid(at + "/from", "Source ID must identify an element in this diagram.");
-            if (to == null || link.from().equals(link.to())) {
+            if (to == null || (link.from().equals(link.to()) && kind != DiagramKind.SEQUENCE_DIAGRAM
+                    && !(kind == DiagramKind.STATE_DIAGRAM && "state".equals(from)))) {
                 throw invalid(at + "/to", "Target ID must identify a different element in this diagram.");
             }
             if (link.type() == null || !kind.relationshipTypes.contains(link.type())) {
                 throw invalid(at + "/type", "Invalid relationship type for a " + kind.id + " diagram.");
             }
+            validateRelationshipFields(kind, link, originalLinks.get(i), at);
             switch (kind) {
                 case USE_CASE_DIAGRAM -> {
                     if ("association".equals(link.type())) {
@@ -258,6 +273,24 @@ final class ModelInput {
                     if (link.sourceMultiplicity() != null) requireName(link.sourceMultiplicity(), at + "/sourceMultiplicity");
                     if (link.targetMultiplicity() != null) requireName(link.targetMultiplicity(), at + "/targetMultiplicity");
                 }
+                case SEQUENCE_DIAGRAM -> { }
+                case ACTIVITY_DIAGRAM, STATE_DIAGRAM -> {
+                    if ("partition".equals(from) || "partition".equals(to)) {
+                        throw invalid(at, "A control flow cannot connect a partition container.");
+                    }
+                    if ("final".equals(from) || "initial".equals(to)) {
+                        throw invalid(at, "A final node cannot have outgoing edges and an initial node cannot receive edges.");
+                    }
+                }
+                case DEPLOYMENT_DIAGRAM -> {
+                    if ("deploy".equals(link.type())) {
+                        if (!"artifact".equals(from) || "artifact".equals(to)) {
+                            throw invalid(at, "deploy runs from an artifact to a deployment target.");
+                        }
+                    } else if ("artifact".equals(from) || "artifact".equals(to)) {
+                        throw invalid(at, "A communication path connects deployment targets.");
+                    }
+                }
                 case COMPONENT_DIAGRAM -> {
                     if ("realization".equals(link.type()) && (!COMPONENT.equals(from) || !INTERFACE.equals(to))) {
                         throw invalid(at, "realization must run from a component to an interface.");
@@ -265,13 +298,50 @@ final class ModelInput {
                     rejectFields(originalLinks.get(i), at, List.of("name", "sourceMultiplicity", "targetMultiplicity"));
                 }
             }
-            if (!seen.add(LinkKey.of(link))) throw invalid(at, "Duplicate relationship.");
+            if (kind != DiagramKind.SEQUENCE_DIAGRAM && kind != DiagramKind.STATE_DIAGRAM
+                    && !seen.add(LinkKey.of(link))) throw invalid(at, "Duplicate relationship.");
         }
+    }
+
+    private static void validateSynchronization(Diagram diagram, String path) {
+        Map<String, Long> incoming = diagram.relationships().stream()
+                .collect(Collectors.groupingBy(Relationship::to, Collectors.counting()));
+        Map<String, Long> outgoing = diagram.relationships().stream()
+                .collect(Collectors.groupingBy(Relationship::from, Collectors.counting()));
+        for (Element element : diagram.elements()) {
+            long in = incoming.getOrDefault(element.id(), 0L);
+            long out = outgoing.getOrDefault(element.id(), 0L);
+            if (("fork".equals(element.kind()) && (in != 1 || out < 2))
+                    || ("join".equals(element.kind()) && (in < 2 || out != 1))) {
+                throw invalid(path + "/relationships", "A fork needs one incoming and multiple outgoing flows. "
+                        + "A join needs multiple incoming and one outgoing flow.");
+            }
+        }
+    }
+
+    private static void validateRelationshipFields(DiagramKind kind, Relationship link, JsonNode input, String path) {
+        if (kind != DiagramKind.CLASS_DIAGRAM) {
+            rejectFields(input, path, List.of("sourceMultiplicity", "targetMultiplicity"));
+        }
+        if (kind != DiagramKind.STATE_DIAGRAM) {
+            rejectFields(input, path, List.of("event", "effect"));
+        }
+        if (kind != DiagramKind.ACTIVITY_DIAGRAM && kind != DiagramKind.STATE_DIAGRAM) {
+            rejectFields(input, path, List.of("guard"));
+        }
+        if (kind == DiagramKind.SEQUENCE_DIAGRAM || kind == DiagramKind.DEPLOYMENT_DIAGRAM) {
+            if (link.name() != null) requireName(link.name(), path + "/name");
+        } else if (kind != DiagramKind.CLASS_DIAGRAM) {
+            rejectFields(input, path, List.of("name"));
+        }
+        if (link.guard() != null) requireName(link.guard(), path + "/guard");
+        if (link.event() != null) requireName(link.event(), path + "/event");
+        if (link.effect() != null) requireName(link.effect(), path + "/effect");
     }
 
     private static void rejectFields(JsonNode node, String path, List<String> fields) {
         for (String field : fields) {
-            if (node.has(field)) throw invalid(path + "/" + field, "Property " + field + " is only valid on a class diagram.");
+            if (node.has(field)) throw invalid(path + "/" + field, "Property " + field + " is not valid here.");
         }
     }
 
@@ -290,7 +360,7 @@ final class ModelInput {
         return field.replace("~", "~0").replace("/", "~1");
     }
 
-    private static void requireName(String name, String path) {
+    static void requireName(String name, String path) {
         if (name == null || name.isBlank() || name.length() > 255 || name.codePoints().anyMatch(Character::isISOControl)) {
             throw invalid(path, "Expected a name of 1 to 255 UTF-16 code units without control characters.");
         }

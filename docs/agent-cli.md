@@ -13,9 +13,9 @@ Start with the commands in the [Quick start](../README.md#quick-start) or run th
 3. Build a model using the [multi-diagram IR](../examples/library-project.json) or the [single component IR](../examples/component-ir.json), then run `validate ... --json`. Its `result.model` is canonical IR, including when the input uses the v0.1 structure. / 校验模型，读取 `result.model` 获取统一 IR。
 4. Use a closed, blank project that you obtained locally as the template. Call `generate` and pass the returned `result.output` to `inspect`. / 使用自行取得且已关闭的空白模板，从生成结果中取输出路径并检查。
 
-The JAR commands take arguments and file paths without reading stdin or prompting. Missing required arguments produce `USAGE`. Capture stdout, stderr, and the exit code separately so the caller can report a JVM launch failure or another process failure that produces no JSON envelope.
+The CLI commands take arguments and file paths. The MCP server reads JSON-RPC on stdin. Missing required arguments produce `USAGE`. Capture stdout, stderr, and the exit code separately so the caller can report a JVM launch failure or another process failure that produces no JSON envelope.
 
-JAR 命令通过参数接收文件路径，无需读取标准输入或等待人工确认。缺少必填参数会返回 `USAGE`。请分别捕获标准输出、标准错误和退出码，以区分 CLI 响应与 JVM 启动失败等没有 JSON 响应的进程故障。
+CLI 命令通过参数接收文件路径。MCP 服务通过标准输入接收 JSON-RPC。缺少必填参数会返回 `USAGE`。请分别捕获标准输出、标准错误和退出码，以区分 CLI 响应与 JVM 启动失败等没有 JSON 响应的进程故障。
 
 Use matching template storage. SQLite accepts a blank `.qea` or `.qeax` template and produces either extension. Jet accepts a blank Jet 4.0 `.eap` or `.eapx` template and produces `.eap`. The suffix of the output selects the backend. When present, `--format` must match that suffix.
 
@@ -25,9 +25,9 @@ A blank template has empty element, diagram and relationship tables. SQLite acce
 
 ## Input shapes / 输入结构
 
-A single diagram has `irVersion: 1` and `kind` set to `use-case`, `class`, or `component`. Supply `model`, `packageName`, `diagram`, `elements`, and `relationships`. For a multi-diagram project, use `kind: "project"`, `model`, and a `diagrams` array. Each entry has its own `kind`, `packageName`, `diagram`, `elements`, and `relationships`. Equal package names group diagrams under one package. Diagram names must be unique within a package. Element IDs and relationship endpoints are local to each diagram.
+A single diagram has `irVersion: 1` and one of the supported [diagram kinds](model-format.md). Supply `model`, `packageName`, `diagram`, `elements`, and `relationships`. For a multi-diagram project, use `kind: "project"`, `model`, and a `diagrams` array. Each entry has its own `kind`, `packageName`, `diagram`, `elements`, and `relationships`. Equal package names group diagrams under one package. Diagram names must be unique within a package. Element IDs and relationship endpoints are local to each diagram.
 
-单图模型使用 `irVersion: 1`，`kind` 为 `use-case`、`class` 或 `component`，并提供 `model`、`packageName`、`diagram`、`elements` 和 `relationships`。多图工程使用 `kind: "project"`、`model` 和 `diagrams`。每张图各自声明图类型、包名、图名、元素和关系。相同包名的图放入同一个包，同包内图名唯一。元素 ID 与关系端点只在所属图中解析。
+单图模型使用 `irVersion: 1` 和受支持的[图类型](model-format.md)，并提供 `model`、`packageName`、`diagram`、`elements` 和 `relationships`。多图工程使用 `kind: "project"`、`model` 和 `diagrams`。每张图各自声明图类型、包名、图名、元素和关系。相同包名的图放入同一个包，同包内图名唯一。元素 ID 与关系端点只在所属图中解析。
 
 - **Use case / 用例图** · `actor`, `useCase` · `association`, `include`, `extend`
 - **Class / 类图** · `class` · `association` with optional `name`, `sourceMultiplicity`, `targetMultiplicity`. Classes can carry `attributes`, `operations`, and operation `parameters`. / 关联可选名称与两端多重度，类支持属性、操作和操作参数。
@@ -75,7 +75,53 @@ Omitting `--template` in `java -jar target/ea-generator.jar generate examples/us
 | 3 | `INVALID_JSON`, `INVALID_MODEL`, `UNSUPPORTED_IR_VERSION` | Model needs correction / 需要修正模型 |
 | 4 | `INVALID_PROJECT`, `INVALID_TEMPLATE` | Project unreadable or template unusable / 工程无法读取或模板不可用 |
 | 5 | `OUTPUT_EXISTS` | Choose another destination / 输出已存在 |
+| 6 | `UNSUPPORTED_FEATURE` | Outside the supported operation or model subset / 超出支持范围 |
+| 7 | `CONFLICT` | Revision, expected values, or transaction conflict / 修订、字段旧值或事务冲突 |
 
 `inspect` reads the database format, six core table counts, and a `diagrams` array with `id`, `packageId`, `name`, and `eaType`. For example, EA reports a class diagram as `Logical`. A missing model table is reported as `null`. The command checks readable database structure. Checking EA desktop behavior requires opening the project in the intended client.
 
 `inspect` 只读返回数据库格式、六张核心表的行数和 `diagrams` 清单，包含图 ID、包 ID、图名与 EA 类型。比如类图的 EA 类型是 `Logical`，缺失的核心表以 `null` 表示。EA 桌面客户端能否打开和编辑工程，需要用目标版本实际验证。
+
+## Reverse reading and diff
+
+```sh
+java -jar target/ea-generator.jar export project.qea --json > snapshot.json
+java -jar target/ea-generator.jar export project.qea --ir > model.json
+java -jar target/ea-generator.jar diff project.qea desired.json --json > changes.json
+java -jar target/ea-generator.jar diff snapshot.json project.qea --json
+```
+
+`diff` accepts EA projects, export snapshots, and IR JSON. Raw comparisons use EA GUIDs where available and compare all exported tables. IR comparisons group by package and diagram name, match element IDs, and retain sequence message order. A difference appears as `equal: false` inside a successful response. Read [the model format](model-format.md) for projection and identity rules.
+
+## Transactional update
+
+Use `update` on a local QEA/QEAX project. It applies a patch for an element’s name or notes, or a diagram’s name. Export the project for `result.revision`, target GUIDs, and existing values. When only supported element fields differ, `diff PROJECT desired.json --json` generates an applicable `result.patch`. Pass the whole diff response as the patch file. Otherwise, write a patch explicitly:
+
+```json
+{
+  "baseRevision": "<revision from export>",
+  "edits": [
+    {
+      "target": "element",
+      "guid": "{00000000-0000-4000-8000-000000000001}",
+      "field": "notes",
+      "before": null,
+      "after": "Reserve stock when an order is accepted."
+    }
+  ]
+}
+```
+
+```sh
+java -jar target/ea-generator.jar update project.qea changes.json --dry-run --json
+java -jar target/ea-generator.jar update project.qea changes.json --backup before.qea --json > receipt.json
+java -jar target/ea-generator.jar rollback project.qea receipt.json --backup before-rollback.qea --json
+```
+
+Save each receipt. The backup path must be new. The revision and expected old values govern both preview and apply. Applying takes a SQLite write transaction, checks the exact resulting rows, runs `quick_check`, and saves a consistent pre-write backup before committing. Unknown rows and fields remain in the project. Rollback applies the inverse edits under the same checks and refuses a stale receipt. Concurrent commits after an export require a fresh export. Close the client before editing to avoid losing any unsaved client changes.
+
+QEA/QEAX 增量更新接受元素名、元素备注和图名补丁。预览仅读取工程。应用前核对项目修订和字段旧值，在事务中写入，并先保存完整备份。撤销使用应用时生成的回执，修订不符时会拒绝执行。Jet 增量写入、删除、重连和改图布局超出当前更新范围。
+
+## XMI and MCP
+
+`xmi-import INPUT.xmi` prints portable IR. Use `xmi-export MODEL.json OUTPUT.xmi` or `xmi-export PROJECT OUTPUT.xmi` for the supported [structural XMI subset](model-format.md#xmi-profile). See [MCP](mcp.md) for workspace and tool configuration.

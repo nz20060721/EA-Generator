@@ -10,7 +10,7 @@ CREATE TABLE t_object (
     Name TEXT NOT NULL, ea_guid TEXT UNIQUE, CreatedDate DATETIME, ModifiedDate DATETIME, TPos INTEGER,
     Diagram_ID INTEGER, ParentID INTEGER, Version TEXT, Phase TEXT, Status TEXT, Scope TEXT, NType INTEGER,
     Classifier INTEGER, Abstract TEXT, Complexity TEXT, GenType TEXT, Backcolor INTEGER, Bordercolor INTEGER,
-    BorderWidth INTEGER, BorderStyle INTEGER, Fontcolor INTEGER, PDATA1 TEXT, Note MEMO,
+    BorderWidth INTEGER, BorderStyle INTEGER, Fontcolor INTEGER, PDATA1 TEXT, PDATA2 TEXT, Note MEMO,
     FOREIGN KEY (Package_ID) REFERENCES t_package(Package_ID)
 );
 CREATE TABLE t_diagram (
@@ -30,6 +30,8 @@ CREATE TABLE t_diagramobjects (
 CREATE TABLE t_connector (
     Connector_ID INTEGER PRIMARY KEY AUTOINCREMENT, Start_Object_ID INTEGER NOT NULL, End_Object_ID INTEGER NOT NULL,
     Connector_Type TEXT NOT NULL, Direction TEXT, SubType TEXT, Stereotype TEXT, Btm_Mid_Label TEXT,
+    PDATA1 TEXT, PDATA2 TEXT, PDATA3 TEXT, PDATA4 TEXT, SeqNo INTEGER,
+    PtStartX INTEGER, PtStartY INTEGER, PtEndX INTEGER, PtEndY INTEGER,
     Name TEXT, Top_Mid_Label TEXT, SourceCard TEXT, DestCard TEXT, Btm_Start_Label TEXT, Btm_End_Label TEXT,
     SourceAccess TEXT, DestAccess TEXT, SourceContainment TEXT, DestContainment TEXT, SourceIsNavigable BOOLEAN,
     DestIsNavigable BOOLEAN, RouteStyle INTEGER, LineColor INTEGER, DiagramID INTEGER, ea_guid TEXT UNIQUE,
