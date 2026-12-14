@@ -6,7 +6,7 @@
 
 把多张图放进一个工程，读回已有模型、比较版本，也可以让 Agent 通过 MCP 跑完整流程。
 
-[下载 v0.4.0](https://github.com/nz20060721/EA-Generator/releases/tag/v0.4.0) · [成果展示](#成果展示) · [快速开始](#快速开始) · [智能布局](#v050-智能布局) · [Agent CLI 和 MCP](#agent-cli-和-mcp) · [English](README.md)
+[下载 v0.5.0](https://github.com/nz20060721/EA-Generator/releases/tag/v0.5.0) · [成果展示](#成果展示) · [快速开始](#快速开始) · [智能布局](#v050-智能布局) · [Agent CLI 和 MCP](#agent-cli-和-mcp) · [English](README.md)
 
 [![Maven CI](https://github.com/nz20060721/EA-Generator/actions/workflows/maven.yml/badge.svg?branch=main)](https://github.com/nz20060721/EA-Generator/actions/workflows/maven.yml)
 [![MIT 许可证](https://img.shields.io/badge/license-MIT-267B78)](LICENSE)
@@ -54,7 +54,7 @@
 
 ## 快速开始
 
-1. 安装 Java 17 或更高版本，解压 [v0.4.0 可运行 ZIP](https://github.com/nz20060721/EA-Generator/releases/download/v0.4.0/EA-Generator-0.4.0-bin.zip)，在解压目录运行下面的命令。
+1. 安装 Java 17 或更高版本，解压 [v0.5.0 可运行 ZIP](https://github.com/nz20060721/EA-Generator/releases/download/v0.5.0/EA-Generator-0.5.0-bin.zip)，在解压目录运行下面的命令。
 2. 先校验内置的汽车经销服务模型。这一步只需要 Java。
 
    ```sh
@@ -80,12 +80,12 @@
 | :---: | :---: |
 | [![旧布局中订单用例的关联线交叉](examples/layout-before.png)](examples/layout-before.png) | [![新布局中订单用例与对应参与者对齐](examples/layout-after.png)](examples/layout-after.png) |
 
-从源码构建 v0.5.0 后，使用自己的空白 Jet 4 模板运行下面的命令。[部分固定布局示例](examples/layout-pinned.json)把订单门户固定在 `(68, 70)`，尺寸设为 `250 × 100`，只指定订单服务的宽度，其余交给自动布局。
+在解压目录中放入自己的空白 Jet 4 模板，再运行下面的命令。[部分固定布局示例](examples/layout-pinned.json)把订单门户固定在 `(68, 70)`，尺寸设为 `250 × 100`，只指定订单服务的宽度，其余交给自动布局。
 
 ```sh
-java -jar target/ea-generator.jar generate examples/layout-comparison.json --template blank.eapx --output orders.eap
-java -jar target/ea-generator.jar generate examples/layout-pinned.json --template blank.eapx --output pinned.eap
-java -jar target/ea-generator.jar generate examples/layout-comparison.json --template blank.eapx --output regenerated.eap --layout-from orders.eap
+java -jar ea-generator.jar generate examples/layout-comparison.json --template blank.eapx --output orders.eap
+java -jar ea-generator.jar generate examples/layout-pinned.json --template blank.eapx --output pinned.eap
+java -jar ea-generator.jar generate examples/layout-comparison.json --template blank.eapx --output regenerated.eap --layout-from orders.eap
 ```
 
 在节点中添加 `layout: {"x": 68, "y": 70, "width": 250, "height": 100}`。同时填写 `x` 和 `y` 可固定位置，宽、高可单独指定。所有节点都给出坐标时，生成器逐一照写。要沿用在 EA 中调整的布局，先保存并关闭旧工程，再通过 `--layout-from` 指定它。JSON 中明确给出的字段优先。[布局字段、策略与匹配规则](docs/model-format.md#diagram-layout)
@@ -127,4 +127,4 @@ args = ["-jar", "/path/to/ea-generator.jar", "mcp", "--workspace", "/path/to/ea-
 
 生成工程需要自行准备空白模板。事务更新只支持图名、元素名和元素备注。结构调整、布局修改和已有 Jet 工程写入超出当前更新范围。[XMI 约定](docs/model-format.md#xmi-profile)覆盖结构 UML。时序图、活动图和状态机图可使用 EA 工程或受支持的模型 JSON。
 
-后续计划扩展可安全修改的模型内容，并用另一款 UML 客户端验证 XMI 互换。[技术细节](docs/technical.zh-CN.md) · [发布说明](https://github.com/nz20060721/EA-Generator/releases/tag/v0.4.0) · [第三方授权](THIRD-PARTY-NOTICES.txt)
+后续计划扩展可安全修改的模型内容，并用另一款 UML 客户端验证 XMI 互换。[技术细节](docs/technical.zh-CN.md) · [发布说明](https://github.com/nz20060721/EA-Generator/releases/tag/v0.5.0) · [第三方授权](THIRD-PARTY-NOTICES.txt)
