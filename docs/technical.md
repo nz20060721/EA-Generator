@@ -33,7 +33,7 @@ The [hand-written test fixture](../src/test/resources/synthetic-ea.sql) covers s
 
 ## Historical Alpha scope
 
-EA Generator 0.1.0 Alpha uses Java 17 and Jackcess 5.0.0 to write a Jet 4.0 `.eap` file from UTF-8 JSON and a compatible blank EABase template. Each input produces one root model, one package, and one UML use case diagram. QEA/QEAX and other UML diagram types are outside this version’s supported formats and features. This is an early preview for evaluation. [Published Alpha release notes](https://github.com/nz20060721/Sparx-Enterprise-Architect-Generator/releases/tag/v0.1.0-alpha)
+EA Generator 0.1.0 Alpha uses Java 17 and Jackcess 5.0.0 to write a Jet 4.0 `.eap` file from UTF-8 JSON and a compatible blank EABase template. Each input produces one root model, one package, and one UML use case diagram. QEA/QEAX and other UML diagram types are outside this version’s supported formats and features. This is an early preview for evaluation. [Published Alpha release notes](https://github.com/nz20060721/Enterprise-Architect-Generator/releases/tag/v0.1.0-alpha)
 
 Generation writes to a temporary copy of the template and moves it to the requested output path only after the write succeeds. The template is kept intact. Generation runs without the EA client or its automation interface. [Generator implementation](../src/main/java/io/eagenerator/EapGenerator.java)
 

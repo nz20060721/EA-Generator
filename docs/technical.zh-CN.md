@@ -33,7 +33,7 @@ SQLite 后端沿用 Jet 版的模型字段，并参考 Sparx 公开的 EA 存储
 
 ## Alpha 版范围（历史）
 
-EA Generator 0.1.0 Alpha 使用 Java 17 和 Jackcess 5.0.0，根据 UTF-8 JSON 和兼容的空白 EABase 模板生成 Jet 4.0 `.eap`。每份输入生成一个模型根、一个包和一张 UML 用例图。该预览版本支持上述工程格式和图类型。[Alpha 发布说明](https://github.com/nz20060721/Sparx-Enterprise-Architect-Generator/releases/tag/v0.1.0-alpha)
+EA Generator 0.1.0 Alpha 使用 Java 17 和 Jackcess 5.0.0，根据 UTF-8 JSON 和兼容的空白 EABase 模板生成 Jet 4.0 `.eap`。每份输入生成一个模型根、一个包和一张 UML 用例图。该预览版本支持上述工程格式和图类型。[Alpha 发布说明](https://github.com/nz20060721/Enterprise-Architect-Generator/releases/tag/v0.1.0-alpha)
 
 生成器在模板的临时副本上写入，成功后才将副本移到指定的输出路径。原始模板保留。生成过程无需 EA 客户端或其自动化接口。[生成器源码](../src/main/java/io/eagenerator/EapGenerator.java)
 
