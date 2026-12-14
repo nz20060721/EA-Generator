@@ -117,7 +117,7 @@ final class SqliteRepository implements RepositoryBackend {
     }
 
     @Override
-    public void write(UmlModel model, Path template, Path temporary) throws IOException {
+    public void write(UmlModel model, Path template, Path temporary, LayoutReference reference) throws IOException {
         requireHeader(template, INVALID_TEMPLATE);
         try (Connection source = connect(template, "ro")) {
             // Online backup includes committed WAL data and keeps reference-table row IDs.
@@ -133,7 +133,7 @@ final class SqliteRepository implements RepositoryBackend {
             useSingleFileJournal(connection);
             connection.setAutoCommit(false);
             checkBlank(connection);
-            EaModelWriter.write(new SqliteTables(connection), model);
+            EaModelWriter.write(new SqliteTables(connection), model, reference);
             try (var statement = connection.createStatement();
                  var result = statement.executeQuery("PRAGMA quick_check")) {
                 if (!result.next() || !"ok".equals(result.getString(1)) || result.next()) {

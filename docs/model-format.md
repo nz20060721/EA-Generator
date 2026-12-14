@@ -2,7 +2,7 @@
 
 [JSON Schema](../src/main/resources/schema/ea-generator.schema.json) · [CLI](agent-cli.md) · [Compatibility](technical.md)
 
-The v0.4.0 loader accepts legacy use-case JSON, single-diagram IR, and project IR. A project has `irVersion: 1`, `kind: "project"`, a `model` name, and one or more `diagrams`. Each diagram has a `kind`, `packageName`, `diagram` name, `elements`, and `relationships`. Elements have `id`, `kind`, and `name`; `notes` are optional. Relationship endpoints refer to IDs local to that diagram. Package and diagram names together identify a diagram within input JSON.
+The loader accepts legacy use-case JSON, single-diagram IR, and project IR. A project has `irVersion: 1`, `kind: "project"`, a `model` name, and one or more `diagrams`. Each diagram has a `kind`, `packageName`, `diagram` name, `elements`, and `relationships`. Elements have `id`, `kind`, and `name`; `notes` are optional. Relationship endpoints refer to IDs local to that diagram. Package and diagram names together identify a diagram within input JSON.
 
 | Kind | Elements | Relationships and fields |
 | --- | --- | --- |
@@ -17,6 +17,22 @@ The v0.4.0 loader accepts legacy use-case JSON, single-diagram IR, and project I
 [Three-diagram library example](../examples/library-project.json) · [Four-diagram order example](../examples/order-fulfilment.json)
 
 Activity forks require one input and at least two outputs. Joins require at least two inputs and one output. Subgraphs such as combined sequence fragments, hierarchical state regions, and nested deployment containers are outside IR v1. Run `validate --json` for constraints involving references, graph degree, or UTF-16 string length.
+
+## Diagram layout
+
+The optional element property `"layout": {"x": 68, "y": 70, "width": 250, "height": 100}` is available on use case, class, and component diagrams, including the `actors` and `useCases` arrays in legacy JSON. Coordinates use EA diagram units and refer to the rectangle's top left, with positive `y` downward. Use signed integers for coordinates and positive integers for sizes. Supply `x` and `y` together. You can supply only `width`, only `height`, or both. The right and bottom edges must fit the EA coordinate range.
+
+| Input | Placement |
+| --- | --- |
+| No positions or previous layout | All nodes are placed automatically using any specified sizes. |
+| Some positions or matching rectangles | Fixed rectangles are placed first. Automatic nodes avoid fixed and already placed rectangles. |
+| Every node has coordinates | Every position is used exactly, including overlaps specified by the author. |
+
+Use case layouts separate actors and use cases and align the two groups by their connections. Class layouts place connected classes in rows by distance from their most-connected class. Component layouts place consumers, providers, and interfaces in dependency order, including providers inferred from interface realizations. Cycles have a stable starting point. The generator orders neighbors to reduce crossing lines and uses EA Auto Routing for links whose direct path conflicts with another node or line. Dense layouts and overlapping pinned nodes can still produce crossings.
+
+With `generate --layout-from PREVIOUS`, the generator reads the saved rectangles of matching diagrams in a Jet 4 EAP/EAPX or SQLite QEA/QEAX project. It matches the package name, diagram name, and diagram kind, then matches a node's stable input ID or an exported EA element GUID with the expected element type. Keep IDs stable when renaming nodes. Ambiguous matches are skipped. Explicit input fields override matched rectangle fields independently. New nodes are placed around matched rectangles. Connectors are routed again. Use a blank template and a new output path.
+
+[Automatic layout comparison](../examples/layout-comparison.json) · [Pinned positions and sizes](../examples/layout-pinned.json)
 
 ## Project snapshots and portable IR
 

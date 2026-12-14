@@ -2,6 +2,12 @@
 
 [Project home](../README.md) · [简体中文](technical.zh-CN.md)
 
+## v0.5.0 layout verification
+
+In EA 12.0.1209, the generated Jet 4 dealership project opened and all seven diagrams could be activated. In a separate order desk project, the client read the pinned portal rectangle as `(68, 70, 250, 100)`. A component moved and resized through EA persisted after saving and reopening. A new EAP generated with `--layout-from` reused the edited rectangle while applying the explicit portal rectangle. [Examples and commands](../README.md#layout-intelligence-in-v050)
+
+Automated tests check exact placement, avoidance of fixed rectangles, connector mode storage, and layout reuse across EAP, QEA, and QEAX. QEA/QEAX have database-level coverage. EA 16/17 client checks remain pending. The README comparison previews use the rectangles and associations read from the v0.4.0 and v0.5.0 EAP outputs. [Layout rules](model-format.md#diagram-layout) · [Sparx DiagramLink reference](https://www.sparxsystems.com/enterprise_architect_user_guide/17.1/add-ins___scripting/diagramlinks.html)
+
 ## v0.4.0 verification
 
 EA 12.0.1209 opened the Jet 4 [order fulfilment example](../examples/order-fulfilment.json). The public automation interface opened its Sequence, Activity, Statechart, and Deployment diagrams, read 3, 10, 4, and 4 placements respectively, and confirmed all four saved diagram names after closing and reopening the project. Earlier EA 12 screenshots are available in the README gallery.

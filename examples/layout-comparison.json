@@ -1,0 +1,63 @@
+{
+  "irVersion": 1,
+  "kind": "project",
+  "model": "Order desk",
+  "diagrams": [
+    {
+      "kind": "use-case",
+      "packageName": "Order desk",
+      "diagram": "Order tasks",
+      "elements": [
+        {"id": "customer", "kind": "actor", "name": "Customer"},
+        {"id": "operator", "kind": "actor", "name": "Operator"},
+        {"id": "warehouse", "kind": "actor", "name": "Warehouse clerk"},
+        {"id": "dispatch", "kind": "useCase", "name": "Dispatch order"},
+        {"id": "review", "kind": "useCase", "name": "Review exception"},
+        {"id": "submit", "kind": "useCase", "name": "Submit order"}
+      ],
+      "relationships": [
+        {"type": "association", "from": "customer", "to": "submit"},
+        {"type": "association", "from": "operator", "to": "review"},
+        {"type": "association", "from": "warehouse", "to": "dispatch"}
+      ]
+    },
+    {
+      "kind": "class",
+      "packageName": "Order desk",
+      "diagram": "Order records",
+      "elements": [
+        {"id": "customer", "kind": "class", "name": "Customer"},
+        {"id": "item", "kind": "class", "name": "OrderItem", "attributes": [{"name": "quantity", "type": "Integer"}]},
+        {"id": "payment", "kind": "class", "name": "Payment"},
+        {"id": "product", "kind": "class", "name": "Product"},
+        {"id": "order", "kind": "class", "name": "Order", "operations": [{"name": "dispatch", "type": "void"}]}
+      ],
+      "relationships": [
+        {"type": "association", "from": "customer", "to": "order"},
+        {"type": "association", "from": "order", "to": "item", "targetMultiplicity": "1..*"},
+        {"type": "association", "from": "order", "to": "payment"},
+        {"type": "association", "from": "item", "to": "product"}
+      ]
+    },
+    {
+      "kind": "component",
+      "packageName": "Order desk",
+      "diagram": "Order services",
+      "elements": [
+        {"id": "events", "kind": "interface", "name": "Order events"},
+        {"id": "worker", "kind": "component", "name": "Dispatch worker"},
+        {"id": "portal", "kind": "component", "name": "Order portal"},
+        {"id": "orders", "kind": "component", "name": "Order service"},
+        {"id": "stockApi", "kind": "interface", "name": "Stock API"},
+        {"id": "stock", "kind": "component", "name": "Stock service"}
+      ],
+      "relationships": [
+        {"type": "dependency", "from": "portal", "to": "orders"},
+        {"type": "dependency", "from": "worker", "to": "stock"},
+        {"type": "realization", "from": "stock", "to": "stockApi"},
+        {"type": "realization", "from": "orders", "to": "events"},
+        {"type": "dependency", "from": "orders", "to": "stock"}
+      ]
+    }
+  ]
+}

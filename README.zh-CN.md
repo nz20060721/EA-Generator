@@ -6,7 +6,7 @@
 
 把多张图放进一个工程，读回已有模型、比较版本，也可以让 Agent 通过 MCP 跑完整流程。
 
-[下载 v0.4.0](https://github.com/nz20060721/EA-Generator/releases/tag/v0.4.0) · [成果展示](#成果展示) · [快速开始](#快速开始) · [Agent CLI 和 MCP](#agent-cli-和-mcp) · [English](README.md)
+[下载 v0.4.0](https://github.com/nz20060721/EA-Generator/releases/tag/v0.4.0) · [成果展示](#成果展示) · [快速开始](#快速开始) · [智能布局](#v050-智能布局) · [Agent CLI 和 MCP](#agent-cli-和-mcp) · [English](README.md)
 
 [![Maven CI](https://github.com/nz20060721/EA-Generator/actions/workflows/maven.yml/badge.svg?branch=main)](https://github.com/nz20060721/EA-Generator/actions/workflows/maven.yml)
 [![MIT 许可证](https://img.shields.io/badge/license-MIT-267B78)](LICENSE)
@@ -45,6 +45,7 @@
 | 我想做的事 | EA Generator 能交付什么 |
 | --- | --- |
 | 把需求画成 UML | 生成 `.eap`、`.qea` 或 `.qeax` 原生工程。支持七种 UML 图，可在同一个工程内按包组织。 |
+| 控制节点摆放 | 用例图、类图和组件图支持自动排布、固定坐标、自定义尺寸，以及沿用已有工程的节点位置和尺寸。 |
 | 读懂一个已有 EA 工程 | 用 `inspect` 只读查看图清单和统计，用 `export` 导出可读表的原始快照，或用 `export --ir` 取得可移植的模型 JSON。 |
 | 审查模型变更 | 比较两个工程、快照或模型文件。把输入 JSON 放入 Git，就能像审代码一样审模型差异。 |
 | 安全地改几个字段 | 对 QEA/QEAX 里的图名、元素名和元素备注先预览，再带备份事务写入，必要时用回执撤销。 |
@@ -70,6 +71,24 @@
 4. 用 Enterprise Architect 打开 `dealership.eap`，在 **Service Workflow**、**Domain Model** 和 **Integration Architecture** 三个包里就能找到并编辑七张图。生成 SQLite 工程时，换成兼容的 `.qea` 或 `.qeax` 空白模板，并使用对应的 SQLite 输出扩展名。
 
 如果要从源码构建，用 JDK 17 和 Maven 执行 `mvn clean verify`，再把上述命令中的 JAR 路径换成 `target/ea-generator.jar`。编写自己的模型时，可以参考[示例](examples)、[JSON Schema](src/main/resources/schema/ea-generator.schema.json)和[模型格式说明](docs/model-format.md)。
+
+## v0.5.0 智能布局
+
+同一份[订单工作台模型](examples/layout-comparison.json)分别用 v0.4.0 和 v0.5.0 生成。两张预览根据生成的 EAP 文件中的节点坐标和关联绘制。新布局把用例与对应的参与者对齐，消除了这个示例里的连线交叉。
+
+| v0.4.0 | v0.5.0 |
+| :---: | :---: |
+| [![旧布局中订单用例的关联线交叉](examples/layout-before.png)](examples/layout-before.png) | [![新布局中订单用例与对应参与者对齐](examples/layout-after.png)](examples/layout-after.png) |
+
+从源码构建 v0.5.0 后，使用自己的空白 Jet 4 模板运行下面的命令。[部分固定布局示例](examples/layout-pinned.json)把订单门户固定在 `(68, 70)`，尺寸设为 `250 × 100`，只指定订单服务的宽度，其余交给自动布局。
+
+```sh
+java -jar target/ea-generator.jar generate examples/layout-comparison.json --template blank.eapx --output orders.eap
+java -jar target/ea-generator.jar generate examples/layout-pinned.json --template blank.eapx --output pinned.eap
+java -jar target/ea-generator.jar generate examples/layout-comparison.json --template blank.eapx --output regenerated.eap --layout-from orders.eap
+```
+
+在节点中添加 `layout: {"x": 68, "y": 70, "width": 250, "height": 100}`。同时填写 `x` 和 `y` 可固定位置，宽、高可单独指定。所有节点都给出坐标时，生成器逐一照写。要沿用在 EA 中调整的布局，先保存并关闭旧工程，再通过 `--layout-from` 指定它。JSON 中明确给出的字段优先。[布局字段、策略与匹配规则](docs/model-format.md#diagram-layout)
 
 ## 预览已有工程的修改
 

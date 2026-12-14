@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.0
+
+- Added automatic layout for use case, class, and component diagrams, with strategies based on actors, class associations, and component dependencies.
+- Added optional node `layout` with pinned `x`/`y` positions and independently configurable `width` and `height`. Pinned nodes keep their coordinates when the generator places the rest of the diagram.
+- Added `generate --layout-from PREVIOUS` and MCP `ea_generate.layoutFrom` to reuse saved node rectangles during regeneration. Explicit fields override inherited values.
+- Aligned neighboring nodes to reduce connector crossings and used native EA Auto Routing when direct links conflict with nodes or other lines.
+- Added automatic and partially pinned examples, with before/after previews based on the generated EAP geometry.
+
 ## 0.4.0
 
 - Generate sequence, activity, state machine, and deployment diagrams in existing single-diagram or multi-diagram IR v1 projects.

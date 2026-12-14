@@ -14,7 +14,7 @@ Use absolute paths for the JAR and workspace in the client configuration. Tool a
 | --- | --- |
 | `ea_capabilities` | Empty object |
 | `ea_validate` | `model` |
-| `ea_generate` | `model`, `template`, `output` |
+| `ea_generate` | `model`, `template`, `output`, and optional `layoutFrom` to read previously saved node positions and sizes |
 | `ea_inspect`, `ea_export` | `project` |
 | `ea_diff` | `before`, `after` |
 | `ea_update` | `project`, `patch`; optional `backup` switches preview to apply |

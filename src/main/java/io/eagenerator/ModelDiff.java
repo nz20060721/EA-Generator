@@ -118,6 +118,7 @@ final class ModelDiff {
                 String id = ids.get(element.id());
                 var value = JSON.<ObjectNode>valueToTree(element);
                 value.put("id", id);
+                value.remove("layout"); // Portable model diffs compare UML. Raw project diffs compare geometry.
                 if (element.lane() != null) value.put("lane", ids.get(element.lane()));
                 if (value.path("attributes").isEmpty()) value.remove("attributes");
                 if (value.path("operations").isEmpty()) value.remove("operations");

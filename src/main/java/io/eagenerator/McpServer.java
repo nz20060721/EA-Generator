@@ -25,7 +25,7 @@ final class McpServer {
     private static final String PROTOCOL = "2025-06-18";
     private static final Set<String> PROTOCOLS = Set.of("2024-11-05", "2025-03-26", PROTOCOL, "2025-11-25");
 
-    private enum Mode { INPUT, OUTPUT, OPTIONAL_OUTPUT }
+    private enum Mode { INPUT, OUTPUT, OPTIONAL_INPUT, OPTIONAL_OUTPUT }
 
     private record Argument(String name, Mode mode) {}
 
@@ -39,7 +39,7 @@ final class McpServer {
             for (Argument argument : arguments) {
                 properties.putObject(argument.name()).put("type", "string")
                         .put("description", "A " + argument.name() + " path inside the configured workspace.");
-                if (argument.mode() != Mode.OPTIONAL_OUTPUT) required.add(argument.name());
+                if (argument.mode() == Mode.INPUT || argument.mode() == Mode.OUTPUT) required.add(argument.name());
             }
             return schema;
         }
@@ -54,7 +54,8 @@ final class McpServer {
     private static final List<Tool> TOOLS = List.of(
             tool("capabilities", "Discover supported formats, commands and diagram kinds."),
             tool("validate", "Validate a JSON model and return its canonical form.", in("model")),
-            tool("generate", "Generate an EA project from a JSON model and a blank template.", in("model"), in("template"), out("output")),
+            tool("generate", "Generate an EA project from a JSON model and a blank template, optionally reusing node positions and sizes from layoutFrom.",
+                    in("model"), in("template"), out("output"), new Argument("layoutFrom", Mode.OPTIONAL_INPUT)),
             tool("inspect", "Read EA diagram names, types and package IDs.", in("project")),
             tool("export", "Export accessible user tables and the current project revision.", in("project")),
             tool("diff", "Compare two projects or two JSON models, or compare a project with a JSON model.", in("before"), in("after")),
@@ -133,7 +134,7 @@ final class McpServer {
         String requested = params.path("protocolVersion").asText();
         initialized = true;
         return Map.of("protocolVersion", PROTOCOLS.contains(requested) ? requested : PROTOCOL,
-                "capabilities", Map.of("tools", Map.of()), "serverInfo", Map.of("name", "ea-generator", "version", "0.4.0"));
+                "capabilities", Map.of("tools", Map.of()), "serverInfo", Map.of("name", "ea-generator", "version", Main.VERSION));
     }
 
     private Map<String, ?> call(JsonNode params) {
@@ -155,10 +156,14 @@ final class McpServer {
                     command.add("--dry-run");
                     continue;
                 }
+                if (arg.mode() == Mode.OPTIONAL_INPUT && value.isMissingNode()) continue;
                 if (!value.isTextual() || value.asText().isBlank()) {
                     throw new IllegalArgumentException(arg.name() + " must be a nonempty path.");
                 }
                 if ("backup".equals(arg.name())) command.add("--backup");
+                if ("generate".equals(tool.command()) && !"model".equals(arg.name())) {
+                    command.add("layoutFrom".equals(arg.name()) ? "--layout-from" : "--" + arg.name());
+                }
                 command.add(resolve(value.asText(), arg.mode()).toString());
             }
             var bytes = new ByteArrayOutputStream();
@@ -176,7 +181,8 @@ final class McpServer {
         if (!path.startsWith(workspace) || path.equals(workspace)) {
             throw new IOException("Path is outside the MCP workspace.");
         }
-        Path real = mode == Mode.INPUT ? path.toRealPath() : path.getParent().toRealPath().resolve(path.getFileName());
+        Path real = mode == Mode.INPUT || mode == Mode.OPTIONAL_INPUT
+                ? path.toRealPath() : path.getParent().toRealPath().resolve(path.getFileName());
         if (!real.startsWith(workspace) || Files.isSymbolicLink(real)) {
             throw new IOException("Path resolves outside the MCP workspace or is a symbolic link.");
         }

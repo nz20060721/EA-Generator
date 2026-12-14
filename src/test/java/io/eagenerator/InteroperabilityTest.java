@@ -213,17 +213,22 @@ final class InteroperabilityTest {
                 {"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"ea_generate","arguments":{"model":"model.json","template":"base.qea","output":"mcp.qea"}}}
                 {"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"ea_export","arguments":{"project":"mcp.qea"}}}
                 {"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"ea_validate","arguments":{"model":"../outside.json"}}}
+                {"jsonrpc":"2.0","id":6,"method":"tools/call","params":{"name":"ea_generate","arguments":{"model":"model.json","template":"base.qea","output":"regenerated.qea","layoutFrom":"mcp.qea"}}}
+                {"jsonrpc":"2.0","id":7,"method":"tools/call","params":{"name":"ea_generate","arguments":{"model":"model.json","template":"base.qea","output":"outside.qea","layoutFrom":"../outside.qea"}}}
                 """;
         var output = new ByteArrayOutputStream();
         McpServer.serve(temp, new ByteArrayInputStream(requests.getBytes(StandardCharsets.UTF_8)), output);
         var lines = output.toString(StandardCharsets.UTF_8).lines().toList();
-        assertEquals(5, lines.size());
+        assertEquals(7, lines.size());
         assertEquals("2025-06-18", JSON.readTree(lines.get(0)).at("/result/protocolVersion").asText());
         assertEquals(10, JSON.readTree(lines.get(1)).at("/result/tools").size());
         assertFalse(JSON.readTree(lines.get(2)).at("/result/isError").asBoolean());
         var exported = JSON.readTree(JSON.readTree(lines.get(3)).at("/result/content/0/text").asText());
         assertEquals(4, exported.at("/result/snapshot/tables/t_diagram/rows").size());
         assertTrue(JSON.readTree(lines.get(4)).at("/result/isError").asBoolean());
+        assertFalse(JSON.readTree(lines.get(5)).at("/result/isError").asBoolean());
+        assertTrue(JSON.readTree(lines.get(6)).at("/result/isError").asBoolean());
+        assertFalse(Files.exists(temp.resolve("outside.qea")));
     }
 
     private Path generate(String extension) throws Exception {

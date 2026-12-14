@@ -19,10 +19,11 @@ import static io.eagenerator.CliFailure.Code.*;
 
 public final class Main {
     private static final int API_VERSION = 1;
+    static final String VERSION = "0.5.0";
     private static final String USAGE_TEXT = """
             java -jar ea-generator.jar capabilities [--schema] [--json]
             java -jar ea-generator.jar validate MODEL.json [--json]
-            java -jar ea-generator.jar generate MODEL.json --template BASE --output PROJECT [--format eap|qea|qeax] [--json]
+            java -jar ea-generator.jar generate MODEL.json --template BASE --output PROJECT [--format eap|qea|qeax] [--layout-from PREVIOUS] [--json]
             java -jar ea-generator.jar generate MODEL.json BASE PROJECT [--json]
             java -jar ea-generator.jar inspect PROJECT.eap[x]|PROJECT.qea[x] [--json]
             java -jar ea-generator.jar export PROJECT [--ir] [--json]
@@ -109,6 +110,7 @@ public final class Main {
         Path model = Path.of(words.get(0));
         Path template;
         Path output;
+        Path layoutSource = null;
         String explicitFormat = null;
         if (words.size() == 3 && words.subList(1, 3).stream().noneMatch(word -> word.startsWith("--"))) {
             template = Path.of(words.get(1));
@@ -117,7 +119,7 @@ public final class Main {
             Map<String, String> options = new LinkedHashMap<>();
             for (int i = 1; i < words.size(); i += 2) {
                 String name = words.get(i);
-                if (!List.of("--template", "--output", "--format").contains(name)) {
+                if (!List.of("--template", "--output", "--format", "--layout-from").contains(name)) {
                     throw usage("Unknown generate option: " + name);
                 }
                 if (i + 1 >= words.size() || words.get(i + 1).startsWith("--")) {
@@ -133,13 +135,14 @@ public final class Main {
             template = Path.of(options.get("--template"));
             output = Path.of(options.get("--output"));
             explicitFormat = options.get("--format");
+            if (options.containsKey("--layout-from")) layoutSource = Path.of(options.get("--layout-from"));
         }
         Format format = Format.forPath(output, false);
         if (explicitFormat != null && Format.named(explicitFormat) != format) {
             throw usage("The output extension must match --format " + explicitFormat + ".");
         }
         UmlModel input = ModelInput.read(model).model();
-        Path written = format.open().generate(input, template, output);
+        Path written = format.open().generate(input, template, output, layoutSource);
         return new Outcome(Map.of("format", format.id(), "backend", format.backend, "output", written.toString()),
                 "Created " + written);
     }
@@ -215,13 +218,15 @@ public final class Main {
         Map<String, Integer> errorCodes = new LinkedHashMap<>();
         for (CliFailure.Code code : CliFailure.Code.values()) errorCodes.put(code.name(), code.exit);
         String version = Main.class.getPackage().getImplementationVersion();
-        if (version == null) version = "0.4.0";
+        if (version == null) version = VERSION;
+        var layoutKinds = Arrays.stream(UmlModel.DiagramKind.values()).filter(UmlModel.DiagramKind::supportsLayout)
+                .map(kind -> kind.id).toList();
         return new Outcome(Map.of("version", version, "irVersion", UmlModel.VERSION, "json", true,
                 "commands", List.of("generate", "validate", "inspect", "capabilities", "export", "diff", "update", "rollback",
                         "xmi-import", "xmi-export", "mcp"),
                 "formats", formats, "exitCodes", errorCodes, "schemaCommand", "capabilities --schema",
                 "diagramKinds", Arrays.stream(UmlModel.DiagramKind.values()).map(kind -> kind.id).toList(),
-                "multiDiagram", true),
+                "multiDiagram", true, "layout", Map.of("diagramKinds", layoutKinds, "previousProjectOption", "--layout-from")),
                 "EA Generator " + version + " | IR 1 | Seven UML diagram kinds | Multi-diagram projects"
                         + System.lineSeparator() + USAGE_TEXT);
     }

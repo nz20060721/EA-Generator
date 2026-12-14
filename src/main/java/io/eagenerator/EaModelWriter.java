@@ -11,6 +11,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import static io.eagenerator.UmlModel.*;
+import static io.eagenerator.DiagramLayout.Bounds;
 
 final class EaModelWriter {
     interface Tables {
@@ -27,14 +28,11 @@ final class EaModelWriter {
 
     private record DiagramLocation(int id, int packageId, String guid, LocalDateTime now) {}
 
-    private record Bounds(int left, int top, int width, int height) {}
-
     private static final int DIAGRAM_TOP = 70;
-    private static final int ROW_SPACING = 142;
 
     private record PackagePosition(int id, int diagrams) {}
 
-    static void write(Tables tables, UmlModel model) throws IOException {
+    static void write(Tables tables, UmlModel model, LayoutReference reference) throws IOException {
         LocalDateTime now = LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS);
         int rootId = tables.updateRoot(model.model(), now);
         Map<String, PackagePosition> packages = new LinkedHashMap<>();
@@ -46,7 +44,7 @@ final class EaModelWriter {
             }
             var next = new PackagePosition(position.id(), position.diagrams() + 1);
             packages.put(diagram.packageName(), next);
-            writeDiagram(tables, diagram, next, now);
+            writeDiagram(tables, diagram, next, now, reference);
         }
     }
 
@@ -63,7 +61,8 @@ final class EaModelWriter {
         return packageId;
     }
 
-    private static void writeDiagram(Tables tables, Diagram diagram, PackagePosition location, LocalDateTime now)
+    private static void writeDiagram(Tables tables, Diagram diagram, PackagePosition location, LocalDateTime now,
+                                     LayoutReference reference)
             throws IOException {
         DiagramKind kind = DiagramKind.fromId(diagram.kind());
         boolean useCase = kind == DiagramKind.USE_CASE_DIAGRAM;
@@ -83,37 +82,31 @@ final class EaModelWriter {
                 "AttPub", true, "AttPri", true, "AttPro", true, "ShowPackageContents", true,
                 "PDATA", data, "StyleEx", style));
         var context = new DiagramLocation(diagramId, location.id(), diagramGuid, now);
+        Map<String, Bounds> bounds = kind.supportsLayout()
+                ? DiagramLayout.arrange(diagram, kind, reference.forDiagram(diagram, kind)) : Map.of();
         Map<String, PlacedElement> placed = switch (kind) {
-            case USE_CASE_DIAGRAM -> placeUseCases(tables, diagram, context);
+            case USE_CASE_DIAGRAM, CLASS_DIAGRAM, COMPONENT_DIAGRAM -> placeLayout(tables, diagram, kind, context, bounds);
             case SEQUENCE_DIAGRAM -> placeSequence(tables, diagram, context);
             case ACTIVITY_DIAGRAM -> placeActivity(tables, diagram, context);
             default -> placeStructuralElements(tables, diagram, kind, context);
         };
-        int sequence = 1;
-        for (Relationship link : diagram.relationships()) {
-            connect(tables, diagramId, link, placed.get(link.from()), placed.get(link.to()), sequence++);
+        List<Integer> lineStyles = kind.supportsLayout() ? DiagramLayout.lineStyles(diagram, bounds) : List.of();
+        for (int i = 0; i < diagram.relationships().size(); i++) {
+            Relationship link = diagram.relationships().get(i);
+            connect(tables, diagramId, link, placed.get(link.from()), placed.get(link.to()), i + 1,
+                    lineStyles.isEmpty() ? DiagramLayout.CUSTOM : lineStyles.get(i));
         }
     }
 
-    private static Map<String, PlacedElement> placeUseCases(Tables tables, Diagram model, DiagramLocation location)
-            throws IOException {
-        List<Element> actors = model.elements().stream().filter(element -> ACTOR.equals(element.kind())).toList();
-        List<Element> useCases = model.elements().stream().filter(element -> USE_CASE.equals(element.kind())).toList();
+    private static Map<String, PlacedElement> placeLayout(Tables tables, Diagram diagram, DiagramKind kind,
+            DiagramLocation location, Map<String, Bounds> bounds) throws IOException {
         Map<String, PlacedElement> placed = new HashMap<>();
-        int rows = Math.max(actors.size(), useCases.size());
-        int actorSpacing = actors.size() == 1 ? 0 : Math.multiplyExact(rows - 1, ROW_SPACING) / (actors.size() - 1);
-        int actorTop = DIAGRAM_TOP + (actors.size() == 1 ? (rows - 1) * ROW_SPACING / 2 : 0);
         int sequence = 1;
-        for (Element element : actors) {
-            int top = actorTop + (sequence - 1) * actorSpacing;
-            placed.put(element.id(), place(tables, element, NativeUml.node(DiagramKind.USE_CASE_DIAGRAM, ACTOR), location,
-                    sequence++, new Bounds(80, top, 78, 90), 0));
-        }
-        int columnTop = DIAGRAM_TOP;
-        for (Element element : useCases) {
-            placed.put(element.id(), place(tables, element, NativeUml.node(DiagramKind.USE_CASE_DIAGRAM, USE_CASE), location,
-                    sequence++, new Bounds(350, columnTop, 230, 76), 0));
-            columnTop += ROW_SPACING;
+        for (Element element : diagram.elements()) {
+            PlacedElement item = place(tables, element, NativeUml.node(kind, element.kind()), location,
+                    sequence++, bounds.get(element.id()), 0);
+            writeClassMembers(tables, item.objectId(), element);
+            placed.put(element.id(), item);
         }
         return placed;
     }
@@ -136,7 +129,6 @@ final class EaModelWriter {
             Bounds bounds = "StateNode".equals(NativeUml.node(kind, element.kind()).name())
                     ? new Bounds(left + 105, top + 25, 24, 24) : new Bounds(left, top, 230, height);
             PlacedElement item = place(tables, element, NativeUml.node(kind, element.kind()), location, i + 1, bounds, 0);
-            writeClassMembers(tables, item.objectId(), element);
             placed.put(element.id(), item);
         }
         return placed;
@@ -229,9 +221,9 @@ final class EaModelWriter {
         String style = (type.name().equals("ActivityPartition") ? "Dockable=on;" : "") + "DUID=" + diagramUid + ";";
         tables.append("t_diagramobjects", fields(
                 "Diagram_ID", location.id(), "Object_ID", objectId, "Sequence", sequence,
-                "RectTop", -bounds.top(), "RectLeft", bounds.left(), "RectRight", bounds.left() + bounds.width(),
-                "RectBottom", -(bounds.top() + bounds.height()), "ObjectStyle", style));
-        return new PlacedElement(objectId, diagramUid, bounds.left() + bounds.width() / 2);
+                "RectTop", -bounds.y(), "RectLeft", bounds.x(), "RectRight", bounds.right(),
+                "RectBottom", -bounds.bottom(), "ObjectStyle", style));
+        return new PlacedElement(objectId, diagramUid, bounds.x() + bounds.width() / 2);
     }
 
     static String elementGuid(String diagramGuid, String id) {
@@ -249,7 +241,7 @@ final class EaModelWriter {
     }
 
     private static void connect(Tables tables, int diagramId, Relationship link, PlacedElement source,
-                                PlacedElement target, int sequence) throws IOException {
+                                PlacedElement target, int sequence, int lineStyle) throws IOException {
         boolean association = link.type().equals("association") || link.type().equals("communicationPath");
         boolean useCaseRelation = link.type().equals("include") || link.type().equals("extend");
         String type = NativeUml.connector(link.type());
@@ -283,7 +275,7 @@ final class EaModelWriter {
         tables.append("t_diagramlinks", fields(
                 "DiagramID", diagramId, "ConnectorID", connectorId, "Hidden", false,
                 "Geometry", "EDGE=" + (useCaseRelation ? 1 : 2) + ";$LLB=;LLT=;LMT=;LMB=;LRT=;LRB=;",
-                "Style", "Mode=3;EOID=" + target.diagramUid() + ";SOID=" + source.diagramUid() + ";"));
+                "Style", "Mode=" + lineStyle + ";EOID=" + target.diagramUid() + ";SOID=" + source.diagramUid() + ";"));
     }
 
     private static Map<String, Object> fields(Object... pairs) {

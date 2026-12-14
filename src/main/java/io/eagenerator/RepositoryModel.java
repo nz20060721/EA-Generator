@@ -146,7 +146,7 @@ final class RepositoryModel {
             if (owner != null && "ActivityPartition".equals(text(owner, "object_type"))) lane = guid(owner);
         }
         return new Element(guid(object), kind, text(object, "name"), text(object, "note"),
-                nullIfEmpty(fields), nullIfEmpty(methods), lane);
+                nullIfEmpty(fields), nullIfEmpty(methods), lane, null);
     }
 
     private Relationship readEdge(JsonNode edge, java.util.Set<Long> shown, DiagramKind diagram) {
