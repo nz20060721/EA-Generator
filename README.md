@@ -6,7 +6,7 @@
 
 Create a project with several diagrams, export an existing model, compare revisions, or let an Agent run the same workflow through MCP.
 
-[Download v0.4.0](https://github.com/nz20060721/EA-Generator/releases/tag/v0.4.0) · [See the results](#see-the-results) · [Quick start](#quick-start) · [Layout Intelligence](#layout-intelligence-in-v050) · [Agent CLI and MCP](#agent-cli-and-mcp) · [简体中文](README.zh-CN.md)
+[Download v0.5.0](https://github.com/nz20060721/EA-Generator/releases/tag/v0.5.0) · [See the results](#see-the-results) · [Quick start](#quick-start) · [Layout Intelligence](#layout-intelligence-in-v050) · [Agent CLI and MCP](#agent-cli-and-mcp) · [简体中文](README.zh-CN.md)
 
 [![Maven CI](https://github.com/nz20060721/EA-Generator/actions/workflows/maven.yml/badge.svg?branch=main)](https://github.com/nz20060721/EA-Generator/actions/workflows/maven.yml)
 [![MIT license](https://img.shields.io/badge/license-MIT-267B78)](LICENSE)
@@ -54,7 +54,7 @@ The seven diagrams share three packages. EA 12.0.1209 opened all seven from the 
 
 ## Quick start
 
-1. Install Java 17 or later and extract the [v0.4.0 binary ZIP](https://github.com/nz20060721/EA-Generator/releases/download/v0.4.0/EA-Generator-0.4.0-bin.zip). Run the commands below from the extracted folder.
+1. Install Java 17 or later and extract the [v0.5.0 binary ZIP](https://github.com/nz20060721/EA-Generator/releases/download/v0.5.0/EA-Generator-0.5.0-bin.zip). Run the commands below from the extracted folder.
 2. Validate the bundled dealership model. This step needs only Java.
 
    ```sh
@@ -80,12 +80,12 @@ These previews use node coordinates and associations read from the EAP files gen
 | :---: | :---: |
 | [![Order task associations cross in the old layout](examples/layout-before.png)](examples/layout-before.png) | [![Order tasks align with their actors in the new layout](examples/layout-after.png)](examples/layout-after.png) |
 
-Build v0.5.0 from source to try these commands with your own blank Jet 4 template. The [pinned example](examples/layout-pinned.json) fixes the portal at `(68, 70)` with a size of `250 × 100`, sets only the order service width, and lets the generator place the remaining nodes.
+Run these commands from the extracted folder with your own blank Jet 4 template. The [pinned example](examples/layout-pinned.json) fixes the portal at `(68, 70)` with a size of `250 × 100`, sets only the order service width, and lets the generator place the remaining nodes.
 
 ```sh
-java -jar target/ea-generator.jar generate examples/layout-comparison.json --template blank.eapx --output orders.eap
-java -jar target/ea-generator.jar generate examples/layout-pinned.json --template blank.eapx --output pinned.eap
-java -jar target/ea-generator.jar generate examples/layout-comparison.json --template blank.eapx --output regenerated.eap --layout-from orders.eap
+java -jar ea-generator.jar generate examples/layout-comparison.json --template blank.eapx --output orders.eap
+java -jar ea-generator.jar generate examples/layout-pinned.json --template blank.eapx --output pinned.eap
+java -jar ea-generator.jar generate examples/layout-comparison.json --template blank.eapx --output regenerated.eap --layout-from orders.eap
 ```
 
 Add `layout: {"x": 68, "y": 70, "width": 250, "height": 100}` to an element. Supply `x` and `y` together to fix its position. Specify either size field independently. When every node has a position, the generator uses all those coordinates as written. To keep edits made in EA, save and close the source project before passing it to `--layout-from`. Explicit fields take precedence over inherited rectangles. [Layout fields, strategy, and matching rules](docs/model-format.md#diagram-layout)
@@ -127,4 +127,4 @@ In a **two-case pilot** with GPT-6.2 Sol High, the direct-generation route passe
 
 Generation uses a blank template that you supply. Transactional updates cover diagram names, element names, and element notes. Structural changes, layout changes, and Jet writes to existing projects are outside the update scope. The [XMI profile](docs/model-format.md#xmi-profile) covers structural UML. For sequence, activity, and state machine diagrams, use EA projects or the supported JSON model.
 
-The next steps are expanding guarded edits and checking XMI exchange with another UML client. [Technical details](docs/technical.md) · [Release notes](https://github.com/nz20060721/EA-Generator/releases/tag/v0.4.0) · [Third-party notices](THIRD-PARTY-NOTICES.txt)
+The next steps are expanding guarded edits and checking XMI exchange with another UML client. [Technical details](docs/technical.md) · [Release notes](https://github.com/nz20060721/EA-Generator/releases/tag/v0.5.0) · [Third-party notices](THIRD-PARTY-NOTICES.txt)
