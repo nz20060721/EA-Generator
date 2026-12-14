@@ -1,14 +1,14 @@
 <div align="center">
 
-# EA Generator
+# SparxEA-Generator
 
 **用 JSON 生成 UML 图，直接在 Enterprise Architect 中打开和编辑。**
 
 把多张图放进一个工程，读回已有模型、比较版本，也可以让 Agent 通过 MCP 跑完整流程。
 
-[下载 v0.5.0](https://github.com/nz20060721/EA-Generator/releases/tag/v0.5.0) · [成果展示](#成果展示) · [快速开始](#快速开始) · [智能布局](#v050-智能布局) · [Agent CLI 和 MCP](#agent-cli-和-mcp) · [English](README.md)
+[下载 v0.5.0](https://github.com/nz20060721/SparxEA-Generator/releases/tag/v0.5.0) · [成果展示](#成果展示) · [快速开始](#快速开始) · [智能布局](#v050-智能布局) · [Agent CLI 和 MCP](#agent-cli-和-mcp) · [English](README.md)
 
-[![Maven CI](https://github.com/nz20060721/EA-Generator/actions/workflows/maven.yml/badge.svg?branch=main)](https://github.com/nz20060721/EA-Generator/actions/workflows/maven.yml)
+[![Maven CI](https://github.com/nz20060721/SparxEA-Generator/actions/workflows/maven.yml/badge.svg?branch=main)](https://github.com/nz20060721/SparxEA-Generator/actions/workflows/maven.yml)
 [![MIT 许可证](https://img.shields.io/badge/license-MIT-267B78)](LICENSE)
 
 </div>
@@ -54,7 +54,7 @@
 
 ## 快速开始
 
-1. 安装 Java 17 或更高版本，解压 [v0.5.0 可运行 ZIP](https://github.com/nz20060721/EA-Generator/releases/download/v0.5.0/EA-Generator-0.5.0-bin.zip)，在解压目录运行下面的命令。
+1. 安装 Java 17 或更高版本，解压 [v0.5.0 可运行 ZIP](https://github.com/nz20060721/SparxEA-Generator/releases/download/v0.5.0/EA-Generator-0.5.0-bin.zip)，在解压目录运行下面的命令。
 2. 先校验内置的汽车经销服务模型。这一步只需要 Java。
 
    ```sh
@@ -122,9 +122,12 @@ args = ["-jar", "/path/to/ea-generator.jar", "mcp", "--workspace", "/path/to/ea-
 
 | 工程格式 | 支持的操作 | 验证情况 |
 | --- | --- | --- |
-| Jet 4 `.eap` | 生成、检查、导出、对比 | EA 12.0.1209 实测打开、编辑、保存和重开。 |
-| SQLite `.qea`、`.qeax` | 生成、检查、导出、对比、更新、回滚 | 两种扩展名均有数据库自动化回归。发布前，维护者确认已完成待验证的客户端检查。 |
+| Jet 4 `.eap` | 生成、检查、导出、对比 | **Verified（客户端实测）**。EA 12.0.1209 实测打开、编辑、保存和重开。 |
+| SQLite `.qea` | 生成、检查、导出、对比、更新、回滚 | **Verified**。EA 17.2.0.1721（64 位，Build 1721）已验证本地 QEA。CLI 事务更新和回滚属于 **Database-tested（数据库级验证）**。 |
+| SQLite `.qeax` | 生成、检查、导出、对比、更新、回滚 | **Verified**。同一 EA 版本已验证独立生成的本地 QEAX。CLI 事务更新和回滚属于 **Database-tested**。 |
+
+两种 SQLite 格式都在 EA 17 中打开了经销服务示例的七张图，并显示了中文图书借阅示例。重启客户端后，组件的名称、位置、宽度和高度均保留，编辑后的工程也通过了 `inspect` 与 SQLite 完整性检查。保存用例图时，客户端对测试用例的宽度做了比例调整。其他 EA 16/17 构建及网络共享 QEAX 的并发访问仍为 **Unverified（未实测）**。[EA 17 验证报告与截图](docs/ea17-compatibility.md)
 
 生成工程需要自行准备空白模板。事务更新只支持图名、元素名和元素备注。结构调整、布局修改和已有 Jet 工程写入超出当前更新范围。[XMI 约定](docs/model-format.md#xmi-profile)覆盖结构 UML。时序图、活动图和状态机图可使用 EA 工程或受支持的模型 JSON。
 
-后续计划扩展可安全修改的模型内容，并用另一款 UML 客户端验证 XMI 互换。[技术细节](docs/technical.zh-CN.md) · [发布说明](https://github.com/nz20060721/EA-Generator/releases/tag/v0.5.0) · [第三方授权](THIRD-PARTY-NOTICES.txt)
+后续计划扩展可安全修改的模型内容，并用另一款 UML 客户端验证 XMI 互换。[技术细节](docs/technical.zh-CN.md) · [发布说明](https://github.com/nz20060721/SparxEA-Generator/releases/tag/v0.5.0) · [第三方授权](THIRD-PARTY-NOTICES.txt)

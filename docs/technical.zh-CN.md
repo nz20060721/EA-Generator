@@ -2,17 +2,21 @@
 
 [项目首页](../README.zh-CN.md) · [English](technical.md)
 
+## EA 17 客户端实测
+
+Enterprise Architect 17.2.0.1721（64 位，Build 1721）分别打开了独立生成的本地 QEA 和 QEAX 工程。两种格式均通过七图激活、中文示例编辑和重开检查。SQLite 事务功能的自动化覆盖见下文。[测试细节、限制与截图](ea17-compatibility.md)
+
 ## v0.5.0 布局验证
 
 用 EA 12.0.1209 打开生成的 Jet 4 经销服务工程，逐张激活七种 UML 图。在另一份订单工作台工程中，客户端读到订单门户的固定矩形为 `(68, 70, 250, 100)`。在 EA 中移动并缩放一个组件，保存、关闭后重新打开，编辑仍然存在。用 `--layout-from` 生成新 EAP 时，沿用了编辑后的组件矩形，同时应用了 JSON 中明确指定的门户矩形。[示例与运行命令](../README.zh-CN.md#v050-智能布局)
 
-EAP、QEA、QEAX 的自动化回归覆盖精确定位、避让固定节点、连线模式写入和布局复用。QEA/QEAX 完成了数据库级验证，EA 16/17 客户端仍待实测。README 对比预览根据 v0.4.0 与 v0.5.0 输出的 EAP 矩形和关联绘制。[布局规则](model-format.md#diagram-layout) · [Sparx DiagramLink 参考](https://www.sparxsystems.com/enterprise_architect_user_guide/17.1/add-ins___scripting/diagramlinks.html)
+EAP、QEA、QEAX 的自动化回归覆盖精确定位、避让固定节点、连线模式写入和布局复用。README 对比预览根据 v0.4.0 与 v0.5.0 输出的 EAP 矩形和关联绘制。[布局规则](model-format.md#diagram-layout) · [Sparx DiagramLink 参考](https://www.sparxsystems.com/enterprise_architect_user_guide/17.1/add-ins___scripting/diagramlinks.html)
 
 ## v0.4.0 验证
 
 EA 12.0.1209 打开了 [订单履约示例](../examples/order-fulfilment.json) 的 Jet 4 工程。通过公开自动化接口打开时序图、活动图、状态机图和部署图，分别读到 3、10、4 和 4 个图元位置。修改四张图的名称、保存并重开后，名称、类型和图元数量保持一致。README 中还保留了先前通过 EA 12 导出的示例图。
 
-合成回归覆盖 EAP、QEA、QEAX 的七种图、反向读取、按稳定 ID 比较、XMI 往返、MCP 标准输入输出和更新冲突。SQLite 测试核对 WAL、未知二进制列、更新前完整备份，以及数据库拒绝单项修改后整笔事务回滚。EA 16/17 的 QEA/QEAX 客户端验证仍待完成。
+合成回归覆盖 EAP、QEA、QEAX 的七种图、反向读取、按稳定 ID 比较、XMI 往返、MCP 标准输入输出和更新冲突。SQLite 测试核对 WAL、未知二进制列、更新前完整备份，以及数据库拒绝单项修改后整笔事务回滚。
 
 详细的 IR、快照、XMI 范围见[模型格式](model-format.md)，更新与回滚见 [CLI 文档](agent-cli.md#transactional-update)。
 
@@ -25,11 +29,11 @@ SQLite 后端沿用 Jet 版的模型字段，并参考 Sparx 公开的 EA 存储
 
 [自建测试库](../src/test/resources/synthetic-ea.sql) 包含六张核心模型表、三张类成员表及一条自建参考记录。自动化测试检查 SQLite 完整性、模板参考数据、模型层级、关系端点、图元位置引用、输出冲突及写入失败后的清理。用于 EA 的项目须基于包含参考数据的完整空白模板。
 
-**客户端验证。** 使用 Schema 1220 空白 Jet 4.0 模板生成[混合图书馆示例](../examples/library-project.json)。通过 EA 12.0.1209 的自动化接口打开后读到两个包和三张图，核对了组件关系类型、类成员和关联多重度，并确认组件名称与位置的修改在重开工程后保留。[组件图](../examples/component-ea12.png)由该客户端实际导出。QEA/QEAX 已通过自动化数据库测试，EA 16/17 客户端待验证。
+**客户端验证。** 使用 Schema 1220 空白 Jet 4.0 模板生成[混合图书馆示例](../examples/library-project.json)。通过 EA 12.0.1209 的自动化接口打开后读到两个包和三张图，核对了组件关系类型、类成员和关联多重度，并确认组件名称与位置的修改在重开工程后保留。[组件图](../examples/component-ea12.png)由该客户端实际导出。
 
 ## Alpha 版范围（历史）
 
-EA Generator 0.1.0 Alpha 使用 Java 17 和 Jackcess 5.0.0，根据 UTF-8 JSON 和兼容的空白 EABase 模板生成 Jet 4.0 `.eap`。每份输入生成一个模型根、一个包和一张 UML 用例图。该预览版本支持上述工程格式和图类型。[Alpha 发布说明](https://github.com/nz20060721/EA-Generator/releases/tag/v0.1.0-alpha)
+EA Generator 0.1.0 Alpha 使用 Java 17 和 Jackcess 5.0.0，根据 UTF-8 JSON 和兼容的空白 EABase 模板生成 Jet 4.0 `.eap`。每份输入生成一个模型根、一个包和一张 UML 用例图。该预览版本支持上述工程格式和图类型。[Alpha 发布说明](https://github.com/nz20060721/SparxEA-Generator/releases/tag/v0.1.0-alpha)
 
 生成器在模板的临时副本上写入，成功后才将副本移到指定的输出路径。原始模板保留。生成过程无需 EA 客户端或其自动化接口。[生成器源码](../src/main/java/io/eagenerator/EapGenerator.java)
 

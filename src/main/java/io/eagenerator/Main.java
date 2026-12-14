@@ -210,11 +210,15 @@ public final class Main {
             }
         }
         if (!words.isEmpty()) throw usage("Unknown capabilities arguments.");
-        var formats = Arrays.stream(Format.values()).map(format -> Map.of(
-                "format", format.id(), "backend", format.backend, "templateRequired", true,
-                "inspectExtensions", format == Format.EAP ? List.of(".eap", ".eapx") : List.of(format.extension),
-                "clientVerified", format == Format.EAP,
-                "verifiedClientVersions", format == Format.EAP ? List.of("12.0.1209") : List.of())).toList();
+        var formats = Arrays.stream(Format.values()).map(format -> {
+            var verifiedClientVersions = switch (format) {
+                case EAP -> List.of("12.0.1209");
+                case QEA, QEAX -> List.of("17.2.0.1721");
+            };
+            return Map.of("format", format.id(), "backend", format.backend, "templateRequired", true,
+                    "inspectExtensions", format == Format.EAP ? List.of(".eap", ".eapx") : List.of(format.extension),
+                    "clientVerified", !verifiedClientVersions.isEmpty(), "verifiedClientVersions", verifiedClientVersions);
+        }).toList();
         Map<String, Integer> errorCodes = new LinkedHashMap<>();
         for (CliFailure.Code code : CliFailure.Code.values()) errorCodes.put(code.name(), code.exit);
         String version = Main.class.getPackage().getImplementationVersion();
