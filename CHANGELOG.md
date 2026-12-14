@@ -36,4 +36,4 @@
 ## 0.1.0 Alpha
 
 - Generated a single UML use case diagram in a Jet 4.0 `.eap` from JSON and a blank EABase template.
-- The project author verified the library example on EA 12.0.1209. [Published Alpha notes](https://github.com/nz20060721/SparxEA-Generator/releases/tag/v0.1.0-alpha)
+- The project author verified the library example on EA 12.0.1209. [Published Alpha notes](https://github.com/nz20060721/Sparx-Enterprise-Architect-Generator/releases/tag/v0.1.0-alpha)

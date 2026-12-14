@@ -1,14 +1,14 @@
 <div align="center">
 
-# SparxEA-Generator
+# Sparx Enterprise Architect-Generator
 
 **Turn JSON into UML diagrams you can open and edit in Enterprise Architect.**
 
 Create a project with several diagrams, export an existing model, compare revisions, or let an Agent run the same workflow through MCP.
 
-[Download v0.5.0](https://github.com/nz20060721/SparxEA-Generator/releases/tag/v0.5.0) · [See the results](#see-the-results) · [Quick start](#quick-start) · [Layout Intelligence](#layout-intelligence-in-v050) · [Agent CLI and MCP](#agent-cli-and-mcp) · [简体中文](README.zh-CN.md)
+[Download v0.5.0](https://github.com/nz20060721/Sparx-Enterprise-Architect-Generator/releases/tag/v0.5.0) · [See the results](#see-the-results) · [Quick start](#quick-start) · [Layout Intelligence](#layout-intelligence-in-v050) · [Agent CLI and MCP](#agent-cli-and-mcp) · [简体中文](README.zh-CN.md)
 
-[![Maven CI](https://github.com/nz20060721/SparxEA-Generator/actions/workflows/maven.yml/badge.svg?branch=main)](https://github.com/nz20060721/SparxEA-Generator/actions/workflows/maven.yml)
+[![Maven CI](https://github.com/nz20060721/Sparx-Enterprise-Architect-Generator/actions/workflows/maven.yml/badge.svg?branch=main)](https://github.com/nz20060721/Sparx-Enterprise-Architect-Generator/actions/workflows/maven.yml)
 [![MIT license](https://img.shields.io/badge/license-MIT-267B78)](LICENSE)
 
 </div>
@@ -54,7 +54,7 @@ The seven diagrams share three packages. EA 12.0.1209 opened all seven from the 
 
 ## Quick start
 
-1. Install Java 17 or later and extract the [v0.5.0 binary ZIP](https://github.com/nz20060721/SparxEA-Generator/releases/download/v0.5.0/EA-Generator-0.5.0-bin.zip). Run the commands below from the extracted folder.
+1. Install Java 17 or later and extract the [v0.5.0 binary ZIP](https://github.com/nz20060721/Sparx-Enterprise-Architect-Generator/releases/download/v0.5.0/EA-Generator-0.5.0-bin.zip). Run the commands below from the extracted folder.
 2. Validate the bundled dealership model. This step needs only Java.
 
    ```sh
@@ -130,4 +130,4 @@ In EA 17, each SQLite format opened all seven dealership diagrams and displayed 
 
 Generation uses a blank template that you supply. Transactional updates cover diagram names, element names, and element notes. Structural changes, layout changes, and Jet writes to existing projects are outside the update scope. The [XMI profile](docs/model-format.md#xmi-profile) covers structural UML. For sequence, activity, and state machine diagrams, use EA projects or the supported JSON model.
 
-The next steps are expanding guarded edits and checking XMI exchange with another UML client. [Technical details](docs/technical.md) · [Release notes](https://github.com/nz20060721/SparxEA-Generator/releases/tag/v0.5.0) · [Third-party notices](THIRD-PARTY-NOTICES.txt)
+The next steps are expanding guarded edits and checking XMI exchange with another UML client. [Technical details](docs/technical.md) · [Release notes](https://github.com/nz20060721/Sparx-Enterprise-Architect-Generator/releases/tag/v0.5.0) · [Third-party notices](THIRD-PARTY-NOTICES.txt)
