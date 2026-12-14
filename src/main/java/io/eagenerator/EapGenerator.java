@@ -89,7 +89,7 @@ final class EapGenerator implements RepositoryBackend {
     }
 
     @Override
-    public void write(UmlModel model, Path template, Path temporary) throws IOException {
+    public void write(UmlModel model, Path template, Path temporary, LayoutReference reference) throws IOException {
         try (var input = Files.newInputStream(template)) {
             Files.copy(input, temporary, StandardCopyOption.REPLACE_EXISTING);
         }
@@ -114,7 +114,7 @@ final class EapGenerator implements RepositoryBackend {
                 }
                 tables.put(name, table);
             }
-            EaModelWriter.write(new JetTables(tables), model);
+            EaModelWriter.write(new JetTables(tables), model, reference);
         }
     }
 

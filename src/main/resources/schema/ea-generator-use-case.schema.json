@@ -54,6 +54,19 @@
       "type": "string",
       "pattern": "^[^\\u0009-\\u000d\\u001c-\\u0020\\u1680\\u2000-\\u2006\\u2008-\\u200a\\u2028\\u2029\\u205f\\u3000](?:[\\s\\S]*[^\\u0009-\\u000d\\u001c-\\u0020\\u1680\\u2000-\\u2006\\u2008-\\u200a\\u2028\\u2029\\u205f\\u3000])?$(?![\\s\\S])"
     },
+    "layout": {
+      "description": "Node rectangle in EA diagram units, measured from the top left with y increasing downward. Supply x and y together to pin the position. Width and height are optional and independent.",
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "dependentRequired": {"x": ["y"], "y": ["x"]},
+      "properties": {
+        "x": {"type": "integer", "minimum": -2147483647, "maximum": 2147483647},
+        "y": {"type": "integer", "minimum": -2147483647, "maximum": 2147483647},
+        "width": {"type": "integer", "minimum": 1, "maximum": 2147483647},
+        "height": {"type": "integer", "minimum": 1, "maximum": 2147483647}
+      }
+    },
     "element": {
       "type": "object",
       "additionalProperties": false,
@@ -62,7 +75,8 @@
         "id": { "$ref": "#/$defs/id" },
         "kind": { "enum": ["actor", "useCase"] },
         "name": { "$ref": "#/$defs/name" },
-        "notes": { "type": ["string", "null"] }
+        "notes": { "type": ["string", "null"] },
+        "layout": { "$ref": "#/$defs/layout" }
       }
     },
     "legacyElements": {
@@ -75,7 +89,8 @@
         "properties": {
           "id": { "$ref": "#/$defs/id" },
           "name": { "$ref": "#/$defs/name" },
-          "notes": { "type": ["string", "null"] }
+          "notes": { "type": ["string", "null"] },
+          "layout": { "$ref": "#/$defs/layout" }
         }
       }
     },

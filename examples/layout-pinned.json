@@ -1,0 +1,22 @@
+{
+  "irVersion": 1,
+  "kind": "component",
+  "model": "Order desk",
+  "packageName": "Order desk",
+  "diagram": "Order services",
+  "elements": [
+    {"id": "events", "kind": "interface", "name": "Order events"},
+    {"id": "worker", "kind": "component", "name": "Dispatch worker"},
+    {"id": "portal", "kind": "component", "name": "Order portal", "layout": {"x": 68, "y": 70, "width": 250, "height": 100}},
+    {"id": "orders", "kind": "component", "name": "Order service", "layout": {"width": 250}},
+    {"id": "stockApi", "kind": "interface", "name": "Stock API"},
+    {"id": "stock", "kind": "component", "name": "Stock service"}
+  ],
+  "relationships": [
+    {"type": "dependency", "from": "portal", "to": "orders"},
+    {"type": "dependency", "from": "worker", "to": "stock"},
+    {"type": "realization", "from": "stock", "to": "stockApi"},
+    {"type": "realization", "from": "orders", "to": "events"},
+    {"type": "dependency", "from": "orders", "to": "stock"}
+  ]
+}

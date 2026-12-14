@@ -27,7 +27,7 @@ final class CliTest {
     void capabilitiesAdvertiseCommandsAndSchema() throws IOException {
         Reply reply = call("--json", "capabilities");
         JsonNode result = reply.ok();
-        assertEquals("0.4.0", result.path("version").asText());
+        assertEquals("0.5.0", result.path("version").asText());
         assertEquals(1, result.path("irVersion").asInt());
         assertEquals("capabilities --schema", result.path("schemaCommand").asText());
         assertEquals(11, result.path("commands").size());
@@ -42,7 +42,10 @@ final class CliTest {
         assertEquals(3, schema.path("oneOf").size());
         assertEquals("component", result.at("/diagramKinds/2").asText());
         assertTrue(result.path("multiDiagram").booleanValue());
+        assertEquals(3, result.at("/layout/diagramKinds").size());
+        assertEquals("--layout-from", result.at("/layout/previousProjectOption").asText());
         assertTrue(schema.at("/$defs/componentElement").isObject());
+        assertTrue(schema.at("/$defs/layout/dependentRequired/x").isArray());
         assertEquals(schema, ModelInput.JSON.readTree(call("capabilities", "--schema").out()));
     }
 

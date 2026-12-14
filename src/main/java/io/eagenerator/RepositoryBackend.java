@@ -63,9 +63,9 @@ interface RepositoryBackend {
 
     ProjectSnapshot snapshot(Path file) throws IOException;
 
-    void write(UmlModel model, Path template, Path temporary) throws IOException;
+    void write(UmlModel model, Path template, Path temporary, LayoutReference reference) throws IOException;
 
-    default Path generate(UmlModel model, Path template, Path output) throws IOException {
+    default Path generate(UmlModel model, Path template, Path output, Path layoutSource) throws IOException {
         Path destination = output.toAbsolutePath().normalize();
         if (Files.exists(destination, LinkOption.NOFOLLOW_LINKS)) {
             throw new CliFailure(OUTPUT_EXISTS, "The output already exists: " + destination);
@@ -76,9 +76,11 @@ interface RepositoryBackend {
         if (!Files.isRegularFile(template)) {
             throw new CliFailure(INVALID_TEMPLATE, "The template must be an existing file: " + template);
         }
+        LayoutReference reference = layoutSource == null ? LayoutReference.EMPTY
+                : LayoutReference.read(ProjectSnapshot.read(layoutSource));
         Path temporary = Files.createTempFile(destination.getParent(), ".ea-generator-", ".tmp");
         try {
-            write(model, template, temporary);
+            write(model, template, temporary, reference);
             publish(temporary, destination);
             return destination;
         } catch (FileAlreadyExistsException e) {

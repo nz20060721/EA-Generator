@@ -51,6 +51,10 @@ record UmlModel(int irVersion, String kind, String model, List<Diagram> diagrams
         static DiagramKind fromId(String id) {
             return Arrays.stream(values()).filter(kind -> kind.id.equals(id)).findFirst().orElse(null);
         }
+
+        boolean supportsLayout() {
+            return this == USE_CASE_DIAGRAM || this == CLASS_DIAGRAM || this == COMPONENT_DIAGRAM;
+        }
     }
 
     record Diagram(String kind, String packageName, String diagram, List<Element> elements,
@@ -69,11 +73,15 @@ record UmlModel(int irVersion, String kind, String model, List<Diagram> diagrams
     record Element(String id, String kind, String name, String notes,
                    @JsonInclude(NON_NULL) List<Attribute> attributes,
                    @JsonInclude(NON_NULL) List<Operation> operations,
-                   @JsonInclude(NON_NULL) String lane) {
+                   @JsonInclude(NON_NULL) String lane,
+                   @JsonInclude(NON_NULL) Layout layout) {
         int memberCount() {
             return (attributes == null ? 0 : attributes.size()) + (operations == null ? 0 : operations.size());
         }
     }
+
+    @JsonInclude(NON_NULL)
+    record Layout(Integer x, Integer y, Integer width, Integer height) {}
 
     record Attribute(String name, String type) {}
 

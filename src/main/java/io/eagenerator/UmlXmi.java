@@ -319,7 +319,7 @@ final class UmlXmi {
             }
         }
         return new UmlModel.Element(id, kind, required(entry, "name"), notes,
-                attributes.isEmpty() ? null : attributes, operations.isEmpty() ? null : operations, null);
+                attributes.isEmpty() ? null : attributes, operations.isEmpty() ? null : operations, null, null);
     }
 
     private static UmlModel.Operation readOperation(Element operation, Map<String, String> types) {

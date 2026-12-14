@@ -42,7 +42,7 @@ final class ModelInput {
     private record Legacy(String model, String packageName, String diagram,
                           List<LegacyElement> actors, List<LegacyElement> useCases,
                           List<Relationship> relationships) {}
-    private record LegacyElement(String id, String name, String notes) {}
+    private record LegacyElement(String id, String name, String notes, Layout layout) {}
     private record DiagramName(String packageName, String diagram) {}
     private record LinkKey(String type, String from, String to) {
         static LinkKey of(Relationship link) {
@@ -127,12 +127,14 @@ final class ModelInput {
                 throw invalid(path + "/" + field, field + " must be an array.");
             }
         }
+        validateLayouts(input.path("elements"), path + "/elements", kind.supportsLayout());
         Diagram diagram = bind(input, Diagram.class, path);
         Map<String, String> kinds = new HashMap<>();
         for (int i = 0; i < diagram.elements().size(); i++) {
             String elementPath = path + "/elements/" + i;
             Element element = diagram.elements().get(i);
             index(element, elementPath, kind, kinds);
+            validateLayoutBounds(element, elementPath + "/layout");
             JsonNode fields = input.path("elements").get(i);
             if (kind != DiagramKind.ACTIVITY_DIAGRAM) rejectFields(fields, elementPath, List.of("lane"));
             if (kind == DiagramKind.CLASS_DIAGRAM) {
@@ -163,6 +165,8 @@ final class ModelInput {
     }
 
     private static Parsed readLegacy(ObjectNode root) throws JsonProcessingException {
+        validateLayouts(root.path("actors"), "/actors", true);
+        validateLayouts(root.path("useCases"), "/useCases", true);
         Legacy input = bind(root, Legacy.class, "");
         List<Element> elements = new ArrayList<>();
         Map<String, String> kinds = new HashMap<>();
@@ -182,10 +186,51 @@ final class ModelInput {
         }
         for (int i = 0; i < group.size(); i++) {
             LegacyElement entry = group.get(i);
-            Element element = entry == null ? null : new Element(entry.id(), kind, entry.name(), entry.notes(), null, null, null);
+            Element element = entry == null ? null : new Element(entry.id(), kind, entry.name(), entry.notes(),
+                    null, null, null, entry.layout());
             index(element, path + "/" + i, DiagramKind.USE_CASE_DIAGRAM, kinds);
+            validateLayoutBounds(element, path + "/" + i + "/layout");
             elements.add(element);
         }
+    }
+
+    private static void validateLayouts(JsonNode elements, String path, boolean supported) {
+        if (!elements.isArray()) return;
+        for (int i = 0; i < elements.size(); i++) {
+            JsonNode layout = elements.get(i).path("layout");
+            if (layout.isMissingNode()) continue;
+            String at = path + "/" + i + "/layout";
+            if (!supported) throw invalid(at, "Layout is supported on use case, class, and component diagrams.");
+            if (!layout.isObject() || layout.isEmpty()) throw invalid(at, "Layout must be a nonempty object.");
+            for (var names = layout.fieldNames(); names.hasNext();) {
+                String field = names.next();
+                boolean size = "width".equals(field) || "height".equals(field);
+                if (!size && !"x".equals(field) && !"y".equals(field)) {
+                    throw invalid(at + "/" + pointer(field), "Unknown layout property: " + field);
+                }
+                JsonNode value = layout.path(field);
+                int min = size ? 1 : -Integer.MAX_VALUE;
+                if (!value.isNumber() || !value.canConvertToExactIntegral() || !value.canConvertToInt()
+                        || value.intValue() < min) {
+                    throw invalid(at + "/" + field, "Expected an integer from " + min + " to " + Integer.MAX_VALUE + ".");
+                }
+            }
+            if (layout.has("x") != layout.has("y")) {
+                throw invalid(at + (layout.has("x") ? "/y" : "/x"), "Specify x and y together.");
+            }
+        }
+    }
+
+    private static void validateLayoutBounds(Element element, String path) {
+        Layout layout = element.layout();
+        if (layout == null) return;
+        int width = layout.width() == null ? DiagramLayout.defaultWidth(element) : layout.width();
+        int height = layout.height() == null ? DiagramLayout.defaultHeight(element) : layout.height();
+        // Automatic placement needs at least one valid position, including at the page origin.
+        long x = layout.x() == null ? 0 : layout.x();
+        long y = layout.y() == null ? 0 : layout.y();
+        if (x + width > Integer.MAX_VALUE) throw invalid(path + "/width", "The right edge exceeds the EA coordinate range.");
+        if (y + height > Integer.MAX_VALUE) throw invalid(path + "/height", "The bottom edge exceeds the EA coordinate range.");
     }
 
     private static void index(Element element, String path, DiagramKind kind, Map<String, String> kinds) {

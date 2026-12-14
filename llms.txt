@@ -4,6 +4,8 @@
 
 Seven UML diagram kinds share IR v1. Use a compatible blank template for generation. Discover capabilities via `capabilities --json` and run `mvn clean verify` to build and test.
 
+Use case, class, and component nodes accept optional `layout` properties. Specify `x` and `y` together to pin a node. Set `width` and `height` independently. Pass `generate --layout-from PREVIOUS` to carry saved rectangles into a new project.
+
 ## Documentation
 
 - [README](https://github.com/nz20060721/EA-Generator/blob/main/README.md)
@@ -17,4 +19,6 @@ Seven UML diagram kinds share IR v1. Use a compatible blank template for generat
 
 - [Library project](https://github.com/nz20060721/EA-Generator/blob/main/examples/library-project.json)
 - [Order fulfilment project](https://github.com/nz20060721/EA-Generator/blob/main/examples/order-fulfilment.json)
+- [Automatic layout example](https://github.com/nz20060721/EA-Generator/blob/main/examples/layout-comparison.json)
+- [Partially pinned example](https://github.com/nz20060721/EA-Generator/blob/main/examples/layout-pinned.json)
 - [UML JSON Schema](https://github.com/nz20060721/EA-Generator/blob/main/src/main/resources/schema/ea-generator.schema.json)

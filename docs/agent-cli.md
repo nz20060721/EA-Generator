@@ -21,6 +21,10 @@ Use matching template storage. SQLite accepts a blank `.qea` or `.qeax` template
 
 SQLite 支持空白 `.qea`、`.qeax` 模板和两种输出扩展名。Jet 使用空白 Jet 4.0 `.eap`、`.eapx` 模板，输出 `.eap`。命令按输出扩展名选择后端，若使用 `--format`，两者必须一致。
 
+Use `generate MODEL --template BASE --output NEW --layout-from PREVIOUS` to reuse saved node positions and sizes for matching use case, class, and component diagrams. Close the previous project after saving it in EA. The option reads that file and writes a new project using the blank template. Inspect the `layout` object from `capabilities --json` to discover the supported kinds. [Layout rules](model-format.md#diagram-layout)
+
+用 `generate MODEL --template BASE --output NEW --layout-from PREVIOUS` 沿用旧工程中匹配的用例图、类图和组件图节点位置和尺寸。先在 EA 中保存并关闭旧工程，命令会读取该文件，再用空白模板生成新工程。通过 `capabilities --json` 的 `layout` 字段可以查询支持的图类型。
+
 A blank template has empty element, diagram and relationship tables. SQLite accepts zero model packages or one root package. Jet requires one root package. / 空白模板的元素、图和关系表应为空。SQLite 允许没有模型包或只有一个根包，Jet 要求有一个根包。
 
 ## Input shapes / 输入结构
@@ -91,7 +95,7 @@ java -jar target/ea-generator.jar diff project.qea desired.json --json > changes
 java -jar target/ea-generator.jar diff snapshot.json project.qea --json
 ```
 
-`diff` accepts EA projects, export snapshots, and IR JSON. Raw comparisons use EA GUIDs where available and compare all exported tables. IR comparisons group by package and diagram name, match element IDs, and retain sequence message order. A difference appears as `equal: false` inside a successful response. Read [the model format](model-format.md) for projection and identity rules.
+`diff` accepts EA projects, export snapshots, and IR JSON. Raw comparisons use EA GUIDs where available and compare all exported tables, including geometry. IR comparisons group by package and diagram name, match element IDs, and retain sequence message order. They compare UML content and skip authoring layout hints. A difference appears as `equal: false` inside a successful response. Read [the model format](model-format.md) for projection and identity rules.
 
 ## Transactional update
 

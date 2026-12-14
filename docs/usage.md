@@ -34,7 +34,7 @@ The table below covers the legacy [`examples/library.json`](../examples/library.
 | Field | Value |
 | --- | --- |
 | `model`, `packageName`, `diagram` | Nonblank, single-line names for the root model, package, and diagram. Each can be up to 255 characters. |
-| `actors`, `useCases` | Arrays with at least one item each. Each item needs an `id` unique across both arrays and a `name`. The `notes` field is optional. |
+| `actors`, `useCases` | Arrays with at least one item each. Each item needs an `id` unique across both arrays and a `name`. The `notes` and `layout` fields are optional. |
 | `relationships` | Array of objects containing `type`, `from`, and `to`. The endpoints must refer to two different element IDs. Use `[]` for a diagram without relationships. |
 
 | Relationship type | Endpoints |
@@ -45,7 +45,7 @@ The table below covers the legacy [`examples/library.json`](../examples/library.
 
 Element IDs must be nonblank and have no leading or trailing whitespace. Duplicate relationships are rejected, including an association repeated with its endpoints reversed.
 
-Actors and use cases are placed on opposite sides of the diagram in input order. EA renders the connectors and lets you edit the layout and element properties.
+Automatic layout places actors and use cases on opposite sides of the diagram and orders them by their connections. Add `layout` to fix a node's coordinates or set its size. EA renders the connectors and lets you edit the diagram. [Layout fields and regeneration](model-format.md#diagram-layout)
 
 ## Build from source
 
