@@ -1,4 +1,4 @@
-# SparxEA-Generator
+# Enterprise-Architect-Generator
 
 > Generate and inspect native Enterprise Architect projects from JSON and work with them through a Java 17 CLI or MCP.
 
@@ -8,17 +8,17 @@ Use case, class, and component nodes accept optional `layout` properties. Specif
 
 ## Documentation
 
-- [README](https://github.com/nz20060721/SparxEA-Generator/blob/main/README.md)
-- [简体中文 README](https://github.com/nz20060721/SparxEA-Generator/blob/main/README.zh-CN.md)
-- [Agent CLI and transactional update](https://github.com/nz20060721/SparxEA-Generator/blob/main/docs/agent-cli.md)
-- [MCP configuration](https://github.com/nz20060721/SparxEA-Generator/blob/main/docs/mcp.md)
-- [IR v1, snapshots and XMI](https://github.com/nz20060721/SparxEA-Generator/blob/main/docs/model-format.md)
-- [Compatibility and internals](https://github.com/nz20060721/SparxEA-Generator/blob/main/docs/technical.md)
+- [README](https://github.com/nz20060721/Enterprise-Architect-Generator/blob/main/README.md)
+- [简体中文 README](https://github.com/nz20060721/Enterprise-Architect-Generator/blob/main/README.zh-CN.md)
+- [Agent CLI and transactional update](https://github.com/nz20060721/Enterprise-Architect-Generator/blob/main/docs/agent-cli.md)
+- [MCP configuration](https://github.com/nz20060721/Enterprise-Architect-Generator/blob/main/docs/mcp.md)
+- [IR v1, snapshots and XMI](https://github.com/nz20060721/Enterprise-Architect-Generator/blob/main/docs/model-format.md)
+- [Compatibility and internals](https://github.com/nz20060721/Enterprise-Architect-Generator/blob/main/docs/technical.md)
 
 ## Examples
 
-- [Library project](https://github.com/nz20060721/SparxEA-Generator/blob/main/examples/library-project.json)
-- [Order fulfilment project](https://github.com/nz20060721/SparxEA-Generator/blob/main/examples/order-fulfilment.json)
-- [Automatic layout example](https://github.com/nz20060721/SparxEA-Generator/blob/main/examples/layout-comparison.json)
-- [Partially pinned example](https://github.com/nz20060721/SparxEA-Generator/blob/main/examples/layout-pinned.json)
-- [UML JSON Schema](https://github.com/nz20060721/SparxEA-Generator/blob/main/src/main/resources/schema/ea-generator.schema.json)
+- [Library project](https://github.com/nz20060721/Enterprise-Architect-Generator/blob/main/examples/library-project.json)
+- [Order fulfilment project](https://github.com/nz20060721/Enterprise-Architect-Generator/blob/main/examples/order-fulfilment.json)
+- [Automatic layout example](https://github.com/nz20060721/Enterprise-Architect-Generator/blob/main/examples/layout-comparison.json)
+- [Partially pinned example](https://github.com/nz20060721/Enterprise-Architect-Generator/blob/main/examples/layout-pinned.json)
+- [UML JSON Schema](https://github.com/nz20060721/Enterprise-Architect-Generator/blob/main/src/main/resources/schema/ea-generator.schema.json)
