@@ -34,8 +34,10 @@ final class CliTest {
         assertEquals(3, result.path("formats").size());
         assertTrue(result.at("/formats/0/clientVerified").booleanValue());
         assertEquals("12.0.1209", result.at("/formats/0/verifiedClientVersions/0").asText());
-        assertFalse(result.at("/formats/1/clientVerified").booleanValue());
-        assertFalse(result.at("/formats/2/clientVerified").booleanValue());
+        assertTrue(result.at("/formats/1/clientVerified").booleanValue());
+        assertEquals("17.2.0.1721", result.at("/formats/1/verifiedClientVersions/0").asText());
+        assertTrue(result.at("/formats/2/clientVerified").booleanValue());
+        assertEquals("17.2.0.1721", result.at("/formats/2/verifiedClientVersions/0").asText());
         assertEquals(5, result.path("exitCodes").path("OUTPUT_EXISTS").asInt());
         JsonNode schema = call("capabilities", "--schema", "--json").ok().path("schema");
         assertEquals("https://json-schema.org/draft/2020-12/schema", schema.path("$schema").asText());

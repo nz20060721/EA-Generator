@@ -2,17 +2,21 @@
 
 [Project home](../README.md) · [简体中文](technical.zh-CN.md)
 
+## EA 17 client verification
+
+Enterprise Architect 17.2.0.1721 (64-bit, Build 1721) opened separately generated local QEA and QEAX projects. Each extension passed the seven-diagram activation check and the Chinese example edit and reopen check. SQLite transaction tests and the client verification cover different workflows. [Test report, limitations, and screenshots](ea17-compatibility.md)
+
 ## v0.5.0 layout verification
 
 In EA 12.0.1209, the generated Jet 4 dealership project opened and all seven diagrams could be activated. In a separate order desk project, the client read the pinned portal rectangle as `(68, 70, 250, 100)`. A component moved and resized through EA persisted after saving and reopening. A new EAP generated with `--layout-from` reused the edited rectangle while applying the explicit portal rectangle. [Examples and commands](../README.md#layout-intelligence-in-v050)
 
-Automated tests check exact placement, avoidance of fixed rectangles, connector mode storage, and layout reuse across EAP, QEA, and QEAX. QEA/QEAX have database-level coverage. EA 16/17 client checks remain pending. The README comparison previews use the rectangles and associations read from the v0.4.0 and v0.5.0 EAP outputs. [Layout rules](model-format.md#diagram-layout) · [Sparx DiagramLink reference](https://www.sparxsystems.com/enterprise_architect_user_guide/17.1/add-ins___scripting/diagramlinks.html)
+Automated tests check exact placement, avoidance of fixed rectangles, connector mode storage, and layout reuse across EAP, QEA, and QEAX. The README comparison previews use the rectangles and associations read from the v0.4.0 and v0.5.0 EAP outputs. [Layout rules](model-format.md#diagram-layout) · [Sparx DiagramLink reference](https://www.sparxsystems.com/enterprise_architect_user_guide/17.1/add-ins___scripting/diagramlinks.html)
 
 ## v0.4.0 verification
 
 EA 12.0.1209 opened the Jet 4 [order fulfilment example](../examples/order-fulfilment.json). The public automation interface opened its Sequence, Activity, Statechart, and Deployment diagrams, read 3, 10, 4, and 4 placements respectively, and confirmed all four saved diagram names after closing and reopening the project. Earlier EA 12 screenshots are available in the README gallery.
 
-Synthetic regressions cover all seven diagram kinds in each of EAP, QEA and QEAX, reverse reading, stable-ID diff, XMI round-trip, the MCP stdio protocol, and transaction conflicts. The SQLite tests include a live WAL, an unrecognized binary column, complete backup verification, and a database-rejected edit that rolls back the entire patch. EA 16/17 client checks for QEA/QEAX remain pending.
+Synthetic regressions cover all seven diagram kinds in each of EAP, QEA and QEAX, reverse reading, stable-ID diff, XMI round-trip, the MCP stdio protocol, and transaction conflicts. The SQLite tests include a live WAL, an unrecognized binary column, complete backup verification, and a database-rejected edit that rolls back the entire patch.
 
 Sequence connectors use native message coordinates and sequence order. Activity partitions use native partition elements with local placement and parent references. State-machine guards and actions use transition fields. The mappings follow the [EA Diagram class](https://sparxsystems.com/enterprise_architect_user_guide/17.2/add-ins___scripting/diagram2.html), [EA Connector class](https://sparxsystems.com/enterprise_architect_user_guide/17.2/add-ins___scripting/connector2_2.html), and [EA Activity Partition](https://sparxsystems.com/enterprise_architect_user_guide/17.2/modeling_languages/activitypartition.html). The supported XMI profile follows the [OMG XMI 2.5.1](https://www.omg.org/spec/XMI/2.5.1/) and [UML 2.5.1](https://www.omg.org/spec/UML/2.5.1/) namespaces.
 
@@ -25,11 +29,11 @@ The SQLite mapping uses the existing Jet model fields and the public EA reposito
 
 The [hand-written test fixture](../src/test/resources/synthetic-ea.sql) covers six core model tables, three class member tables, and a synthetic reference row. Automated tests check SQLite integrity, reference data, hierarchy, relationship endpoints, diagram placement references, output conflicts, and cleanup after a failed write. The fixture is designed for database tests. To generate a project for EA, supply a full blank EA template with its reference data.
 
-**Client verification.** EA 12.0.1209 opened the [mixed library example](../examples/library-project.json) from a Schema 1220 blank Jet 4.0 template. The EA automation interface read two packages and three diagrams, checked component connector types, class members and association multiplicity, and confirmed that an edited component name and position persisted after reopening. The [component image](../examples/component-ea12.png) was exported from that client. QEA/QEAX output has automated database coverage and awaits EA 16/17 client verification.
+**Client verification.** EA 12.0.1209 opened the [mixed library example](../examples/library-project.json) from a Schema 1220 blank Jet 4.0 template. The EA automation interface read two packages and three diagrams, checked component connector types, class members and association multiplicity, and confirmed that an edited component name and position persisted after reopening. The [component image](../examples/component-ea12.png) was exported from that client.
 
 ## Historical Alpha scope
 
-EA Generator 0.1.0 Alpha uses Java 17 and Jackcess 5.0.0 to write a Jet 4.0 `.eap` file from UTF-8 JSON and a compatible blank EABase template. Each input produces one root model, one package, and one UML use case diagram. QEA/QEAX and other UML diagram types are outside this version’s supported formats and features. This is an early preview for evaluation. [Published Alpha release notes](https://github.com/nz20060721/EA-Generator/releases/tag/v0.1.0-alpha)
+EA Generator 0.1.0 Alpha uses Java 17 and Jackcess 5.0.0 to write a Jet 4.0 `.eap` file from UTF-8 JSON and a compatible blank EABase template. Each input produces one root model, one package, and one UML use case diagram. QEA/QEAX and other UML diagram types are outside this version’s supported formats and features. This is an early preview for evaluation. [Published Alpha release notes](https://github.com/nz20060721/SparxEA-Generator/releases/tag/v0.1.0-alpha)
 
 Generation writes to a temporary copy of the template and moves it to the requested output path only after the write succeeds. The template is kept intact. Generation runs without the EA client or its automation interface. [Generator implementation](../src/main/java/io/eagenerator/EapGenerator.java)
 
